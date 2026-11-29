@@ -1,9 +1,10 @@
 import './glbgz.js?v=1'; // LITE: model .glb.gz
+import { initMultiplayer } from './multiplayer.js?v=1'; // MULTIPLAYER oleh @Zakhwaz
 import * as THREE from 'three';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { Car, Track, P, G, LAYOUTS } from './sim.js';
 import { THEMES } from './themes.js';
-import { Race } from './ai.js';
+import { Race, DRIVERS } from './ai.js';
 import { Weekend, SESSIONS, strategyAdvice } from './weekend.js';
 import { COMP_NAME } from './strategy.js';
 import { bestFor } from './wxdyn.js';
@@ -25,7 +26,7 @@ import { lensUniforms, postFragment, postVertex, LensDrops } from './lensfx.js?v
 import { isSettled, rawFromRace, H as RH } from './career/runner.js';
 import { Recorder, ReplayPlayer } from './replay.js?v=86'; import { Director } from './director.js?v=86'; import { createAmbience } from './ambience.js?v=86'; import { createNightRain } from './nightrain.js?v=86'; import { updateGestures, clearGestures } from './gestures.js?v=86'; import { createDayFx, DAYGRADE } from './dayfx.js?v=87'; // v33
 
-const $ = id => document.getElementById(id), clamp = (x, a, b) => Math.min(b, Math.max(a, x)), H = 1 / 120, TAU = Math.PI * 2;
+let MP = null; /* multiplayer (@Zakhwaz) */ const $ = id => document.getElementById(id), clamp = (x, a, b) => Math.min(b, Math.max(a, x)), H = 1 / 120, TAU = Math.PI * 2;
 const showErr = m => { const e = $('err'); e.style.display = 'block'; e.textContent = 'Galat: ' + m; console.error(m); };
 addEventListener('error', e => showErr(e.message + (e.filename ? ' @' + e.filename.split('/').pop() + ':' + e.lineno : '')));
 addEventListener('unhandledrejection', e => showErr(String(e.reason && e.reason.message || e.reason)));
@@ -306,9 +307,9 @@ async function startRace(tt, o = {}) {
   try { await ensure(pcar()); } catch (e) { showErr('model: ' + (e.message || e)); return; }
   if (tok !== raceTok) return; clearRace(); if (T !== TRACKS[tid]) loadTrack(tid); if (pvStale(pcar())) setPreview(pcar()); playerVis = pvVis; if (playerVis) playerVis.mood = 0; Object.assign(player.setup, cfg.setup); player.tc = true; player.abs = true; player.manual = false; player.ersMode = 1; Object.assign(player.perf, { pw: 1, aero: 1, grip: 1, brk: 1, susp: 0 }); if (!o.perf && !o.field) Object.assign(player.perf, calibratePerf(carPerf(pcar()), tid)); /* v33: atribut mobil dikalibrasi per sirkuit */ // v28c: atribut mobil sesuai riwayat performanya (karier memakai sistem rating sendiri) player.contacts = 0; stage(null);
   envNow = resolveEnv(cfg.tod, cfg.weather, o.session && o.session.eventId ? o.session.eventId : (session && session.eventId) || null); applyEnv(); // 'acak': karier = deterministik per event, balapan cepat = baru tiap balapan
-  const laps = o.laps ?? cfg.laps; race = new Race(T, { laps, difficulty: o.difficulty ?? cfg.diff, nAI: cfg.nAI, timeTrial: tt, startSlot: o.slot ?? cfg.slot, aiOrder: o.aiOrder, field: o.field, perf: o.perf, weather: physicsFor(envNow.weather), rules: cfg.rules !== false && !tt, wxDyn: envNow.weather === 'dinamis' && !tt ? { mode: Math.random() < 0.25 ? 'dry' : 'rain', t0: 50 + Math.random() * Math.max(40, laps * 40) } : null }, player); if (race.wx) { wxApply(true); if (race.wx.wet > 0.3) player.setup.compound = bestFor(race.wx.wet); } player.setup.compound = autoTyre(envNow.weather, player.setup.compound); crew.hide(); crew.load(); rec.reset(race.entries); nr.clear(); lastRk = 0;
+  const laps = o.laps ?? cfg.laps; race = new Race(T, { laps, difficulty: o.difficulty ?? cfg.diff, nAI: cfg.nAI, timeTrial: tt, startSlot: o.slot ?? cfg.slot, aiOrder: o.aiOrder, field: o.field, perf: o.perf, weather: physicsFor(envNow.weather), rules: cfg.rules !== false && !tt, wxDyn: envNow.weather === 'dinamis' && !tt ? { mode: Math.random() < 0.25 ? 'dry' : 'rain', t0: 50 + Math.random() * Math.max(40, laps * 40) } : null }, player); if (o.mp) race.state = 'mpwait'; /* MP: tahan start sampai semua pemain siap */ if (race.wx) { wxApply(true); if (race.wx.wet > 0.3) player.setup.compound = bestFor(race.wx.wet); } player.setup.compound = autoTyre(envNow.weather, player.setup.compound); crew.hide(); crew.load(); rec.reset(race.entries); nr.clear(); lastRk = 0;
   stopReveal(); { const pool = shuffle(CARS.filter(c => !cfg.field || cfg.field === 'mix' || inPack(c, cfg.field)).filter(c => !cfg.field || cfg.field === 'mix' || c.id !== pcar()).map(c => c.id)); let k = 0; const capN = RIV[cfg.gfx] || 6, picked = []; // quick race: model acak (maks. capN model berbeda); karier: tiap lawan memakai mobil timnya
-    race.entries.forEach(e => { if (e.isPlayer) return; let cid = e.carId; if (!cid) cid = picked.length < capN ? pool[k++ % pool.length] : picked[k++ % picked.length]; if (!picked.includes(cid)) picked.push(cid); const cd = CARS.find(c => c.id === cid); e.carId = cid; if (!o.field && !o.perf) { Object.assign(e.car.perf, calibratePerf(carPerf(cid), tid)); e.drv && e.drv.setPerf && e.drv.setPerf(e.car.perf); } e.drvId = DRIVER_IDS[Math.floor(Math.random() * DRIVER_IDS.length)]; /* v24: driver lawan acak (v25: field drvId; e.drv = controller AI, jangan ditimpa) */ e.col = e.col || cd.color; e.vis = { proxy: makeProxy(e.prof.hue, e.prof.num, e.col), det: null }; e.vis.cur = e.vis.proxy; });
+    race.entries.forEach(e => { if (e.isPlayer) return; let cid = e.carId; if (!cid) cid = picked.length < capN ? pool[k++ % pool.length] : picked[k++ % picked.length]; if (!picked.includes(cid)) picked.push(cid); const cd = CARS.find(c => c.id === cid); e.carId = cid; if (!o.field && !o.perf) { Object.assign(e.car.perf, calibratePerf(carPerf(cid), tid)); e.drv && e.drv.setPerf && e.drv.setPerf(e.car.perf); } e.drvId = e.drvId || DRIVER_IDS[Math.floor(Math.random() * DRIVER_IDS.length)]; /* v24: driver lawan acak (v25: field drvId; e.drv = controller AI, jangan ditimpa) */ e.col = e.col || cd.color; e.vis = { proxy: makeProxy(e.prof.hue, e.prof.num, e.col), det: null }; e.vis.cur = e.vis.proxy; });
     await Promise.all([loadDriver(cfg.driver), ...race.entries.filter(e => !e.isPlayer).map(e => loadDriver(e.drvId))]); /* v25: muat hanya driver yang dipakai */
     if (tok !== raceTok) return; mq.length = 0; trimModels(new Set(picked)); await preloadRivals(picked); if (tok !== raceTok) return;
     race.entries.forEach(e => { if (e.isPlayer) return; const src = ready.get(e.carId); if (src) { try { const d = makeVisual(src, { hue: e.carId === pcar() ? e.prof.hue : 0, clone: true, driver: e.drvId }); e.vis.proxy = e.vis.det = e.vis.cur = d; } catch (err) { showErr('model lawan: ' + err.message); } } scene.add(e.vis.cur.root); rivalRoots.add(e.vis.cur.root); }); applyCulling(); }
@@ -329,12 +330,12 @@ function onQualiEnd() { if (finishing) return; finishing = true; if (wkSess) { w
 function closeSession() { mode = 'menu'; clearRace(); camMode = 4; session = null; carOverride = null; finishing = false; $('hud').classList.add('hide'); $('touch').classList.add('hide'); $('mirror').classList.add('hide'); $('settle').classList.add('hide'); }
 function exitSession() { const s = session; closeSession(); career.sessionExit(s); }
 function restartSession() { if (session) career.restart(session); else startRace(...lastOpts); }
-function pause() { if (mode !== 'race') return; mode = 'paused'; scr('pause'); keys.clear(); }
+function pause() { if (mode !== 'race') return; if (MP && MP.active && MP.onPause()) return; mode = 'paused'; scr('pause'); keys.clear(); }
 $('pQEnd').addEventListener('click', () => { document.querySelectorAll('.scr').forEach(e => e.classList.remove('on')); onQualiEnd(); });
 $('settleSkip').addEventListener('click', () => { settleSkip = true; });
 $('pResume').addEventListener('click', () => { document.querySelectorAll('.scr').forEach(e => e.classList.remove('on')); mode = 'race'; last = performance.now(); });
 $('pRestart').addEventListener('click', () => restartSession()); $('pReplay').addEventListener('click', () => openReplay()); $('rpBtn').addEventListener('click', () => openReplay());
-function toMenu() { mode = 'menu'; clearRace(); session = null; wkSess = null; carOverride = null; camMode = 4; $('hud').classList.add('hide'); $('touch').classList.add('hide'); $('mirror').classList.add('hide'); scr('main'); stage(null); sfx.music(false); if (ready.has(cfg.car) && pvId !== cfg.car) setPreview(cfg.car); }
+function toMenu() { if (MP) MP.onToMenu(); mode = 'menu'; clearRace(); session = null; wkSess = null; carOverride = null; camMode = 4; $('hud').classList.add('hide'); $('touch').classList.add('hide'); $('mirror').classList.add('hide'); scr('main'); stage(null); sfx.music(false); if (ready.has(cfg.car) && pvId !== cfg.car) setPreview(cfg.car); }
 $('pMenu').addEventListener('click', () => session ? exitSession() : toMenu()); $('rMenu').addEventListener('click', toMenu); $('rAgain').addEventListener('click', () => startRace(false)); $('startRace').addEventListener('click', () => startRace(false));
 document.addEventListener('visibilitychange', () => { if (document.hidden) pause(); });
 const fmt = t => t == null ? '–' : `${(t / 60) | 0}:${(t % 60).toFixed(3).padStart(6, '0')}`;
@@ -429,7 +430,7 @@ const radio = createRadio({ ac: () => AC, dest: () => sfx.bus.fx, cfg: () => cfg
 // ===== v33: replay, kamera siaran, suara sekitar, malam-hujan, gestur =====
 const rec = new Recorder(90, 20), nr = createNightRain(scene), dayfx = createDayFx(scene, cam), dirLive = new Director(T); let amb = null, rp = null, rpFov = 70, rpScr = [], rpPrev = { cam: 2, hud: false, touch: false }, lastRk = 0, bcEl = null;
 const liveList = () => race.order().map(e => ({ car: e.car, name: e.name, isPlayer: e.isPlayer }));
-function openReplay() { if (!race || rec.seconds < 3) { toast('Belum ada rekaman replay', 1.6); return; } rpScr = [...document.querySelectorAll('.scr.on')].map(e => e.id); rpPrev = { cam: camMode, hud: $('hud').classList.contains('hide'), touch: $('touch').classList.contains('hide'), mode }; mode = 'replay'; camMode = 2; document.querySelectorAll('.scr').forEach(e => e.classList.remove('on')); $('hud').classList.add('hide'); $('touch').classList.add('hide'); $('rpBtn').classList.add('hide'); rp = new ReplayPlayer(rec, T, e => e.isPlayer ? playerVis : e.vis && e.vis.cur, closeReplay); }
+function openReplay() { if (MP && MP.active) { toast('Replay tidak tersedia di multiplayer', 1.6); return; } if (!race || rec.seconds < 3) { toast('Belum ada rekaman replay', 1.6); return; } rpScr = [...document.querySelectorAll('.scr.on')].map(e => e.id); rpPrev = { cam: camMode, hud: $('hud').classList.contains('hide'), touch: $('touch').classList.contains('hide'), mode }; mode = 'replay'; camMode = 2; document.querySelectorAll('.scr').forEach(e => e.classList.remove('on')); $('hud').classList.add('hide'); $('touch').classList.add('hide'); $('rpBtn').classList.add('hide'); rp = new ReplayPlayer(rec, T, e => e.isPlayer ? playerVis : e.vis && e.vis.cur, closeReplay); }
 function closeReplay() { rp = null; mode = rpPrev.mode === 'race' ? 'paused' : rpPrev.mode; camMode = rpPrev.cam; $('hud').classList.toggle('hide', rpPrev.hud); $('touch').classList.toggle('hide', rpPrev.touch); rpScr.forEach(id => $(id) && $(id).classList.add('on')); if (rpPrev.mode === 'race') scr('pause'); }
 function v33Frame(dt) {
   const live = race && (mode === 'race' || mode === 'paused' || mode === 'results' || mode === 'replay'), wetN = race && race.wx ? race.wx.wet : wxPhys.wet, rainN = race && race.wx ? race.wx.rain : wxPhys.rain;
@@ -546,8 +547,8 @@ let last = performance.now(), acc = 0, tClock = 0, lowT = 0;
 function frame(now) {
   requestAnimationFrame(frame); if (mode !== 'race' && v31Vis) hideV31(); const dt = Math.min((now - last) / 1000, 0.1); last = now; fps += (1 / Math.max(dt, 1e-3) - fps) * .05; tClock += dt;
   try {
-    if (mode === 'race') { acc += dt; readInput(dt); let n = 0; while (acc >= H && n < 8) { inp.up = n === 0 && edge.up; inp.down = n === 0 && edge.down; race.step(H, inp); lapLogic(); acc -= H; n++; } if (n === 8) acc = 0; edge.up = edge.down = false;
-      if (race.state === 'finished') onRaceEnd(); else if (session && session.kind === 'quali' && race.player.cross >= 3) onQualiEnd(); else if (wkSess && race.player.cross >= wkSess.laps + 1) onQualiEnd(); if (session && session.kind === 'race') trackBattles(dt); if (navigator.vibrate && player.hit) navigator.vibrate(30);
+    if (mode === 'race') { if (MP && MP.active) MP.pre(dt); acc += dt; readInput(dt); let n = 0; while (acc >= H && n < 8) { inp.up = n === 0 && edge.up; inp.down = n === 0 && edge.down; race.step(H, inp); lapLogic(); acc -= H; n++; } if (n === 8) acc = 0; edge.up = edge.down = false; if (MP && MP.active) MP.post(dt);
+      if (race.state === 'finished') { if (MP && MP.active) MP.onFinish(); else onRaceEnd(); } else if (session && session.kind === 'quali' && race.player.cross >= 3) onQualiEnd(); else if (wkSess && race.player.cross >= wkSess.laps + 1) onQualiEnd(); if (session && session.kind === 'race') trackBattles(dt); if (navigator.vibrate && player.hit) navigator.vibrate(30);
       for (const e of race.entries) { if (e.isPlayer) { playerVis.mood = e.finished ? 1 : 0; playerVis.update(e.car, dt); } else { const v = e.vis.cur; v.mood = e.finished ? 1 : 0; v.update(e.car, dt); } }
       crew.update(dt, player, race.player.svc || null, T); radio.tick(dt, race); rec.tick(dt, race); raceHud(dt); updateAwareness(race, playerVis, dt, cam.position); // v29: radio tim + driver menoleh ke lawan
       lodT -= dt; if (lodT <= 0) { lodT = 0.3; lodUpdate(); } boardT -= dt; if (boardT <= 0 && !race.cfg.timeTrial) { boardT = 0.2; board(); } }
@@ -571,6 +572,11 @@ addEventListener('pointerdown', () => audioStart(), { capture: true });
 document.querySelectorAll('input[data-vol]').forEach(i => { i.value = cfg.vol[i.dataset.vol] ?? .8; i.addEventListener('input', () => { cfg.vol[i.dataset.vol] = +i.value; save(); sfx.setVolumes(cfg.vol); }); });
 career = initCareer({ $, scr, loadUI, cfg, save, TRACKS, LAYOUTS, trackInfo, drawTrackMap, CARS, ready, fmt, sfx, stage, toMenu,
   ensure: async id => { await ensure(id); }, preview: async id => { await ensure(id); if (pvStale(id)) setPreview(id); }, startRace, closeSession, menuMode() { mode = 'menu'; camMode = 4; $('hud').classList.add('hide'); $('touch').classList.add('hide'); }, loadTrackFor: id => { if (T !== TRACKS[id]) loadTrack(id); }, orbitReset() { gv.dist = 6.2; gv.pitch = .17; gv.yaw = orbit; gv.vel = 0; gv.idle = 0; }, podiumReset() { pod.t = 0; } });
+// ===================== MULTIPLAYER (dibuat oleh @Zakhwaz) =====================
+try { MP = initMultiplayer({ $, scr, toast, loadUI, showErr, cfg, save, CARS, DRIVER_IDS, CHAR_INFO, DRIVERS, fmt, sfx, toMenu, startRace,
+  tracks: Object.keys(ALLL).map(id => ({ id, name: ALLL[id].name, real: !!ALLL[id].real, sub: ALLL[id].country || '' })),
+  getRace: () => race, getMode: () => mode, perfFor: (id, tid) => calibratePerf(carPerf(id), tid),
+  prepareTrack: async id => { if (ALLL[id] && ALLL[id].real && !realCached(id)) { loadUI(true, 'Memuat peta sirkuit realistis (GLB)…', .05); try { await preloadReal(ALLL[id], p => loadUI(true, null, .05 + .9 * p), TRACKS[id], { aniso: Math.min(16, R.capabilities.getMaxAnisotropy()) }); } catch (e) { } finally { loadUI(false); } } } }); } catch (e) { MP = null; console.warn('multiplayer:', e); }
 (async () => { try { loadUI(true, 'Memuat mobil…', 0); await loadModel(cfg.car, f => loadUI(true, null, f)); setPreview(cfg.car); } catch (e) { showErr('Gagal memuat model: ' + (e.message || e) + ' — jalankan lewat server HTTP dan pastikan folder models/ ada.'); } finally { loadUI(false); } })();
 // ===================== v30: HUD balapan, pit, cuaca dinamis, akhir pekan, kualitas otomatis =====================
 const PIT_SEQ = ['-', 'soft', 'medium', 'hard', 'inter', 'wet'], PIT_SHORT = { soft: 'S', medium: 'M', hard: 'H', inter: 'I', wet: 'W' };
