@@ -1,0 +1,22 @@
+{
+  "name": "formula-sim",
+  "type": "module",
+  "private": true,
+  "scripts": {
+    "test": "node tests/run-tests.mjs && node tests/career-tests.mjs",
+    "test:full": "node tests/career-tests.mjs --full",
+    "test:ui": "python3 tests/ui-test.py",
+    "test:smoke": "python3 tests/make-three-stub.py /tmp/stub && python3 tests/smoke-main.py",
+    "test:trees": "python3 tests/make-three-stub.py /tmp/stub && node tests/arena-trees-test.mjs",
+    "test:models": "node tests/model-check.mjs",
+    "test:circuits": "node tests/newcircuits-test.mjs",
+    "test:driver": "node tests/driver-test.mjs",
+    "test:v23": "node tests/v23-test.mjs",
+    "test:v30": "node tests/v30-test.mjs",
+    "test:v32a": "node tests/v32a-test.mjs",
+    "test:ui30": "python3 tests/make-three-stub.py /tmp/stub && python3 tests/v30-ui.py",
+    "test:v33": "node tests/v33-test.mjs",
+    "test:v33smoke": "python3 tests/make-three-stub.py /tmp/stub && python3 tests/v33-smoke.py",
+    "calibrate:tracks": "node tools/v33/calibrate-trackcal.mjs"
+  }
+}

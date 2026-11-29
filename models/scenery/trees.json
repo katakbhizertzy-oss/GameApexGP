@@ -1,0 +1,878 @@
+{
+ "_doc": "v16: TANPA pohon prosedural. Kunci = id sirkuit (apex, monte, sakura, porto, sahra, wolds, neon, rimba, kaspia, alpen, duin, ile, lonestar, magyar, spa, interlagos, marina). file = nama .glb di folder ini (string atau daftar varian; varian dalam satu entri berbagi bobot sama rata), weight = bobot relatif entri, height = tinggi pohon (m) sebelum skala acak x0,75-1,65 (angka untuk semua berkas, atau daftar per berkas), type = jenis (info). Berkas gagal dimuat -> bobotnya dibagi ke model lain di sirkuit yang sama. Hanya bila SEMUA model satu sirkuit gagal, pohon prosedural lama dipakai sebagai pengaman terakhir supaya sirkuit tidak kosong. Rendah = 0 pohon, Sedang = setengah, Tinggi+ = penuh.",
+ "settings": {
+  "triBudget": 0,
+  "maxTrisPerTree": 12000,
+  "timeoutMs": 20000,
+  "nightDarken": 0.5,
+  "allowProcedural": false
+ },
+ "circuits": {
+  "apex": [
+   {
+    "file": [
+     "fir_a.glb",
+     "fir_b.glb",
+     "fir_c.glb",
+     "fir_d.glb"
+    ],
+    "weight": 0.55,
+    "height": [
+     14,
+     14,
+     12,
+     9
+    ],
+    "type": "conifer"
+   },
+   {
+    "file": "cedar_tree.glb",
+    "weight": 0.2,
+    "height": 15,
+    "type": "conifer"
+   },
+   {
+    "file": "red_cedar.glb",
+    "weight": 0.15,
+    "height": 15,
+    "type": "conifer"
+   },
+   {
+    "file": "cypress_tree.glb",
+    "weight": 0.1,
+    "height": 12,
+    "type": "columnar"
+   }
+  ],
+  "monte": [
+   {
+    "file": "cypress_tree.glb",
+    "weight": 0.3,
+    "height": 12,
+    "type": "columnar"
+   },
+   {
+    "file": "beech_tree.glb",
+    "weight": 0.25,
+    "height": 11,
+    "type": "broadleaf"
+   },
+   {
+    "file": [
+     "oak_tree.glb",
+     "oak_hero_a.glb",
+     "oak_hero_b.glb",
+     "oak_hero_c.glb"
+    ],
+    "weight": 0.3,
+    "height": 10,
+    "type": "broadleaf"
+   },
+   {
+    "file": "tree_whnp.glb",
+    "weight": 0.15,
+    "height": 11,
+    "type": "umbrella"
+   }
+  ],
+  "sakura": [
+   {
+    "file": [
+     "cherry_a.glb",
+     "cherry_b.glb",
+     "cherry_c.glb",
+     "sakura_lp.glb"
+    ],
+    "weight": 0.4,
+    "height": [
+     8,
+     8,
+     8,
+     7
+    ],
+    "type": "flowering"
+   },
+   {
+    "file": "cedar_tree.glb",
+    "weight": 0.3,
+    "height": 15,
+    "type": "conifer"
+   },
+   {
+    "file": [
+     "maple_a.glb",
+     "maple_b.glb",
+     "maple_tree.glb"
+    ],
+    "weight": 0.15,
+    "height": [
+     9,
+     9,
+     8
+    ],
+    "type": "broadleaf"
+   },
+   {
+    "file": "beech_tree.glb",
+    "weight": 0.15,
+    "height": 10,
+    "type": "broadleaf"
+   }
+  ],
+  "porto": [
+   {
+    "file": "cypress_tree.glb",
+    "weight": 0.3,
+    "height": 12,
+    "type": "columnar"
+   },
+   {
+    "file": [
+     "date_palm.glb",
+     "coconut_palm.glb",
+     "palm_a.glb",
+     "palm_b.glb",
+     "palm_c.glb",
+     "palm_d.glb"
+    ],
+    "weight": 0.45,
+    "height": [
+     10,
+     10,
+     7,
+     7,
+     7,
+     7
+    ],
+    "type": "palm"
+   },
+   {
+    "file": [
+     "acacia_tree.glb",
+     "tree_whnp.glb"
+    ],
+    "weight": 0.15,
+    "height": [
+     8,
+     11
+    ],
+    "type": "acacia"
+   },
+   {
+    "file": [
+     "bush.glb",
+     "hazelnut_bush.glb",
+     "tb_bush_a.glb"
+    ],
+    "weight": 0.1,
+    "height": [
+     1.5,
+     2.5,
+     1.8
+    ],
+    "type": "bush"
+   }
+  ],
+  "sahra": [
+   {
+    "file": "acacia_tree.glb",
+    "weight": 0.3,
+    "height": 8,
+    "type": "acacia"
+   },
+   {
+    "file": [
+     "date_palm.glb",
+     "coconut_palm.glb"
+    ],
+    "weight": 0.2,
+    "height": 10,
+    "type": "palm"
+   },
+   {
+    "file": [
+     "bush.glb",
+     "tb_bush_b.glb",
+     "tb_bush_c.glb",
+     "hazelnut_bush.glb"
+    ],
+    "weight": 0.35,
+    "height": [
+     1.5,
+     1.8,
+     1.4,
+     2.5
+    ],
+    "type": "bush"
+   },
+   {
+    "file": "tree_whnp.glb",
+    "weight": 0.15,
+    "height": 11,
+    "type": "acacia"
+   }
+  ],
+  "wolds": [
+   {
+    "file": [
+     "oak_hero_a.glb",
+     "oak_hero_b.glb",
+     "oak_hero_c.glb"
+    ],
+    "weight": 0.25,
+    "height": 10,
+    "type": "broadleaf"
+   },
+   {
+    "file": "oak_tree.glb",
+    "weight": 0.2,
+    "height": 10,
+    "type": "broadleaf"
+   },
+   {
+    "file": [
+     "locust_a.glb",
+     "locust_b.glb",
+     "locust_c.glb",
+     "oak_pair.glb"
+    ],
+    "weight": 0.25,
+    "height": [
+     12,
+     12,
+     12,
+     8
+    ],
+    "type": "broadleaf"
+   },
+   {
+    "file": [
+     "tree_tall.glb",
+     "tb_tree_a.glb",
+     "tb_tree_b.glb"
+    ],
+    "weight": 0.3,
+    "height": [
+     14,
+     9,
+     7
+    ],
+    "type": "broadleaf"
+   }
+  ],
+  "neon": [
+   {
+    "file": [
+     "lpf_a.glb",
+     "lpf_b.glb",
+     "lpf_c.glb",
+     "lpf_d.glb",
+     "lpf_bg_a.glb",
+     "tb_pine_a.glb",
+     "tb_pine_b.glb",
+     "tb_tree_a.glb",
+     "tb_tree_b.glb"
+    ],
+    "weight": 0.4,
+    "height": [
+     12,
+     8,
+     10,
+     8,
+     12,
+     13,
+     13,
+     9,
+     7
+    ],
+    "type": "lowpoly"
+   },
+   {
+    "file": [
+     "tree_gn.glb",
+     "jungle_tree.glb"
+    ],
+    "weight": 0.2,
+    "height": [
+     12,
+     16
+    ],
+    "type": "broadleaf"
+   },
+   {
+    "file": [
+     "coconut_palm.glb",
+     "date_palm.glb",
+     "palm_a.glb",
+     "palm_b.glb",
+     "palm_c.glb",
+     "palm_d.glb"
+    ],
+    "weight": 0.25,
+    "height": [
+     10,
+     10,
+     7,
+     7,
+     7,
+     7
+    ],
+    "type": "palm"
+   },
+   {
+    "file": [
+     "bush.glb",
+     "tb_bush_a.glb",
+     "tb_bush_c.glb"
+    ],
+    "weight": 0.15,
+    "height": [
+     1.5,
+     1.8,
+     1.4
+    ],
+    "type": "bush"
+   }
+  ],
+  "rimba": [
+   {
+    "file": [
+     "date_palm.glb",
+     "coconut_palm.glb",
+     "palm_a.glb",
+     "palm_b.glb",
+     "palm_c.glb",
+     "palm_d.glb"
+    ],
+    "weight": 0.4,
+    "height": [
+     10,
+     10,
+     7,
+     7,
+     7,
+     7
+    ],
+    "type": "palm"
+   },
+   {
+    "file": [
+     "jungle_tree.glb",
+     "tree_gn.glb"
+    ],
+    "weight": 0.2,
+    "height": [
+     16,
+     12
+    ],
+    "type": "tropical"
+   },
+   {
+    "file": [
+     "tree_whnp.glb",
+     "maple_tree.glb"
+    ],
+    "weight": 0.15,
+    "height": [
+     11,
+     8
+    ],
+    "type": "broadleaf"
+   },
+   {
+    "file": [
+     "bush.glb",
+     "hazelnut_bush.glb",
+     "tb_bush_a.glb",
+     "tb_bush_c.glb"
+    ],
+    "weight": 0.25,
+    "height": [
+     1.5,
+     2.5,
+     1.8,
+     1.4
+    ],
+    "type": "bush"
+   }
+  ],
+  "kaspia": [
+   {
+    "file": "cypress_tree.glb",
+    "weight": 0.3,
+    "height": 12,
+    "type": "columnar"
+   },
+   {
+    "file": [
+     "date_palm.glb",
+     "coconut_palm.glb"
+    ],
+    "weight": 0.15,
+    "height": 10,
+    "type": "palm"
+   },
+   {
+    "file": [
+     "tree_whnp.glb",
+     "acacia_tree.glb",
+     "beech_tree.glb"
+    ],
+    "weight": 0.3,
+    "height": [
+     11,
+     8,
+     11
+    ],
+    "type": "broadleaf"
+   },
+   {
+    "file": [
+     "bush.glb",
+     "tb_bush_b.glb",
+     "tb_bush_c.glb"
+    ],
+    "weight": 0.25,
+    "height": [
+     1.5,
+     1.8,
+     1.4
+    ],
+    "type": "bush"
+   }
+  ],
+  "alpen": [
+   {
+    "file": [
+     "fir_a.glb",
+     "fir_b.glb",
+     "fir_c.glb",
+     "fir_d.glb"
+    ],
+    "weight": 0.5,
+    "height": [
+     14,
+     14,
+     12,
+     9
+    ],
+    "type": "conifer"
+   },
+   {
+    "file": "cedar_tree.glb",
+    "weight": 0.18,
+    "height": 15,
+    "type": "conifer"
+   },
+   {
+    "file": [
+     "beech_tree.glb",
+     "maple_tree.glb"
+    ],
+    "weight": 0.12,
+    "height": [
+     11,
+     8
+    ],
+    "type": "broadleaf"
+   },
+   {
+    "file": [
+     "bush.glb",
+     "hazelnut_bush.glb",
+     "tb_bush_a.glb"
+    ],
+    "weight": 0.2,
+    "height": [
+     1.5,
+     2.5,
+     1.8
+    ],
+    "type": "bush"
+   }
+  ],
+  "duin": [
+   {
+    "file": [
+     "fir_c.glb",
+     "fir_d.glb",
+     "tb_pine_a.glb",
+     "tb_pine_b.glb"
+    ],
+    "weight": 0.3,
+    "height": [
+     12,
+     9,
+     9,
+     9
+    ],
+    "type": "conifer"
+   },
+   {
+    "file": "cedar_tree.glb",
+    "weight": 0.08,
+    "height": 12,
+    "type": "conifer"
+   },
+   {
+    "file": [
+     "tree_whnp.glb",
+     "beech_tree.glb"
+    ],
+    "weight": 0.12,
+    "height": [
+     9,
+     10
+    ],
+    "type": "broadleaf"
+   },
+   {
+    "file": [
+     "bush.glb",
+     "hazelnut_bush.glb",
+     "tb_bush_b.glb",
+     "tb_bush_c.glb"
+    ],
+    "weight": 0.5,
+    "height": [
+     1.5,
+     2.5,
+     1.4,
+     1.4
+    ],
+    "type": "bush"
+   }
+  ],
+  "ile": [
+   {
+    "file": [
+     "maple_a.glb",
+     "maple_b.glb",
+     "maple_tree.glb"
+    ],
+    "weight": 0.35,
+    "height": [
+     9,
+     9,
+     8
+    ],
+    "type": "broadleaf"
+   },
+   {
+    "file": [
+     "oak_tree.glb",
+     "oak_hero_a.glb",
+     "oak_hero_b.glb",
+     "oak_hero_c.glb"
+    ],
+    "weight": 0.25,
+    "height": 10,
+    "type": "broadleaf"
+   },
+   {
+    "file": [
+     "locust_a.glb",
+     "locust_b.glb",
+     "locust_c.glb"
+    ],
+    "weight": 0.2,
+    "height": 12,
+    "type": "broadleaf"
+   },
+   {
+    "file": [
+     "fir_a.glb",
+     "fir_b.glb",
+     "bush.glb",
+     "tb_bush_a.glb",
+     "hazelnut_bush.glb"
+    ],
+    "weight": 0.2,
+    "height": [
+     14,
+     14,
+     1.5,
+     1.8,
+     2.5
+    ],
+    "type": "mixed"
+   }
+  ],
+  "lonestar": [
+   {
+    "file": [
+     "acacia_tree.glb",
+     "tree_whnp.glb"
+    ],
+    "weight": 0.25,
+    "height": [
+     8,
+     11
+    ],
+    "type": "broadleaf"
+   },
+   {
+    "file": [
+     "oak_tree.glb",
+     "oak_hero_a.glb"
+    ],
+    "weight": 0.2,
+    "height": 10,
+    "type": "broadleaf"
+   },
+   {
+    "file": [
+     "bush.glb",
+     "hazelnut_bush.glb",
+     "tb_bush_b.glb",
+     "tb_bush_c.glb"
+    ],
+    "weight": 0.45,
+    "height": [
+     1.5,
+     2.5,
+     1.4,
+     1.4
+    ],
+    "type": "bush"
+   },
+   {
+    "file": [
+     "date_palm.glb",
+     "coconut_palm.glb"
+    ],
+    "weight": 0.1,
+    "height": 10,
+    "type": "palm"
+   }
+  ],
+  "magyar": [
+   {
+    "file": [
+     "locust_a.glb",
+     "locust_b.glb",
+     "locust_c.glb",
+     "oak_pair.glb"
+    ],
+    "weight": 0.3,
+    "height": [
+     12,
+     12,
+     12,
+     8
+    ],
+    "type": "broadleaf"
+   },
+   {
+    "file": [
+     "oak_tree.glb",
+     "oak_hero_a.glb",
+     "oak_hero_c.glb"
+    ],
+    "weight": 0.25,
+    "height": 10,
+    "type": "broadleaf"
+   },
+   {
+    "file": [
+     "tree_whnp.glb",
+     "beech_tree.glb"
+    ],
+    "weight": 0.15,
+    "height": [
+     11,
+     10
+    ],
+    "type": "broadleaf"
+   },
+   {
+    "file": [
+     "bush.glb",
+     "hazelnut_bush.glb",
+     "tb_bush_a.glb",
+     "tb_bush_c.glb"
+    ],
+    "weight": 0.3,
+    "height": [
+     1.5,
+     2.5,
+     1.8,
+     1.4
+    ],
+    "type": "bush"
+   }
+  ],
+  "spa": [
+   {
+    "file": [
+     "fir_a.glb",
+     "fir_b.glb",
+     "fir_c.glb",
+     "fir_d.glb"
+    ],
+    "weight": 0.45,
+    "height": [
+     14,
+     14,
+     12,
+     9
+    ],
+    "type": "conifer"
+   },
+   {
+    "file": [
+     "tb_pine_a.glb",
+     "tb_pine_b.glb"
+    ],
+    "weight": 0.12,
+    "height": [
+     13,
+     13
+    ],
+    "type": "conifer"
+   },
+   {
+    "file": "cedar_tree.glb",
+    "weight": 0.1,
+    "height": 15,
+    "type": "conifer"
+   },
+   {
+    "file": [
+     "beech_tree.glb",
+     "maple_tree.glb"
+    ],
+    "weight": 0.18,
+    "height": [
+     11,
+     8
+    ],
+    "type": "broadleaf"
+   },
+   {
+    "file": [
+     "bush.glb",
+     "hazelnut_bush.glb",
+     "tb_bush_a.glb"
+    ],
+    "weight": 0.15,
+    "height": [
+     1.5,
+     2.5,
+     1.8
+    ],
+    "type": "bush"
+   }
+  ],
+  "interlagos": [
+   {
+    "file": [
+     "date_palm.glb",
+     "coconut_palm.glb",
+     "palm_a.glb",
+     "palm_b.glb",
+     "palm_c.glb",
+     "palm_d.glb"
+    ],
+    "weight": 0.32,
+    "height": [
+     10,
+     10,
+     7,
+     7,
+     7,
+     7
+    ],
+    "type": "palm"
+   },
+   {
+    "file": [
+     "jungle_tree.glb",
+     "tree_gn.glb"
+    ],
+    "weight": 0.25,
+    "height": [
+     16,
+     12
+    ],
+    "type": "tropical"
+   },
+   {
+    "file": [
+     "acacia_tree.glb",
+     "tree_whnp.glb"
+    ],
+    "weight": 0.13,
+    "height": [
+     8,
+     11
+    ],
+    "type": "broadleaf"
+   },
+   {
+    "file": [
+     "bush.glb",
+     "hazelnut_bush.glb",
+     "tb_bush_a.glb",
+     "tb_bush_c.glb"
+    ],
+    "weight": 0.3,
+    "height": [
+     1.5,
+     2.5,
+     1.8,
+     1.4
+    ],
+    "type": "bush"
+   }
+  ],
+  "marina": [
+   {
+    "file": [
+     "coconut_palm.glb",
+     "date_palm.glb",
+     "palm_a.glb",
+     "palm_b.glb",
+     "palm_c.glb",
+     "palm_d.glb"
+    ],
+    "weight": 0.35,
+    "height": [
+     10,
+     10,
+     7,
+     7,
+     7,
+     7
+    ],
+    "type": "palm"
+   },
+   {
+    "file": [
+     "jungle_tree.glb",
+     "tree_gn.glb"
+    ],
+    "weight": 0.3,
+    "height": [
+     16,
+     12
+    ],
+    "type": "tropical"
+   },
+   {
+    "file": [
+     "bush.glb",
+     "tb_bush_a.glb",
+     "tb_bush_c.glb"
+    ],
+    "weight": 0.35,
+    "height": [
+     1.5,
+     1.8,
+     1.4
+    ],
+    "type": "bush"
+   }
+  ]
+ }
+}

@@ -1,0 +1,6 @@
+Taruh file .glb karakter di folder ini. Nama berkas = nama karakter di game.
+  "Rem.glb"                         -> nama: Rem
+  "Rem @ Re Zero.glb"               -> nama: Rem, sub: Re Zero
+  "Rem @ Re Zero #154.glb"          -> tinggi 154 cm (tanpa #, default 170 cm)
+Lalu dari folder sim/ jalankan:  python3 tools/auto/tambah.py
+Selengkapnya: TAMBAH-KARAKTER.txt di folder sim/.

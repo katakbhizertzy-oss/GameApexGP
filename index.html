@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="id"><head><meta charset="utf-8">
+<link rel="manifest" href="manifest.json"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="theme-color" content="#07080b"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#07080a"><title>APEX GP</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600&family=Barlow+Condensed:ital,wght@0,500;0,600;0,700;0,800;1,500;1,600;1,700;1,800&display=swap">
+<link rel="stylesheet" href="src/ui.css?v=25">
+</head><body>
+<canvas id="view"></canvas>
+<div id="hud" class="hide">
+ <div class="p" id="posbox"><b id="posn">1</b><span>/ <i id="posof" style="font-style:normal">12</i></span><div class="lapi">LAP <i id="lapn">1</i> / <i id="lapof">3</i></div><b id="penchip" class="hide"></b></div>
+ <div class="p" id="board"></div>
+ <div class="p" id="lapbox"><small>LAP SAAT INI</small><b id="lapt">0:00.000</b><span id="delta"></span><div class="sec"><i id="s1">S1 –</i><i id="s2">S2 –</i><i id="s3">S3 –</i></div><div class="bl">Best <i id="best">–</i> · Last <i id="last">–</i></div></div>
+ <div class="p" id="mini"><canvas id="mc" width="240" height="240"></canvas></div>
+ <div class="p" id="dash"><div id="lights"></div><div id="gear">N</div><div id="spd">0 <small>km/h</small></div><div id="rpm"><small>0 rpm</small></div><div id="ersw"><span id="erst">ERS</span><div id="ersb"><i></i></div></div></div>
+ <div class="p" id="tyres"><div id="t0"></div><div id="t1"></div><div id="t2"></div><div id="t3"></div></div>
+ <div class="p" id="info"></div><div id="mirror" class="hide"></div>
+ <div id="flagbar" class="hide"></div><div id="pitinfo"></div><div id="go5" class="hide"><i></i><i></i><i></i><i></i><i></i></div><div id="toast"></div><div id="penbanner" class="hide"><b></b><small></small></div><div id="rpBtn" class="hide" style="position:fixed;right:14px;bottom:14px;z-index:60;background:#e10600;color:#fff;font:800 14px system-ui;padding:11px 16px;border-radius:8px;letter-spacing:.08em">▶ REPLAY</div><div id="dmgp" class="p hide"></div><div id="rearhud" class="hide"></div><div id="pitsel" class="hide"></div><div id="svcp" class="hide"></div><div id="astag" class="hide"></div>
+</div>
+<div id="touch" class="hide"><div class="tb ic" id="bL" role="button" aria-label="Kiri"></div><div class="tb ic" id="bR" role="button" aria-label="Kanan"></div><div class="tb ic" id="bB" role="button" aria-label="Rem (tahan = mundur)"></div><div class="tb ic" id="bG" role="button" aria-label="Gas"></div><div class="tb sm" id="bPause">II</div><div class="tb ic" id="bCam" role="button" aria-label="Kamera"></div><div class="tb ic" id="bPit" role="button" aria-label="Noleh (tahan untuk melihat ke belakang)"></div><div class="tb ic" id="bErs" role="button" aria-label="ERS"></div></div>
+<div id="ui">
+ <div class="scr on" id="s-main"><div class="menu">
+  <div class="brand"><h1>Apex GP</h1><div class="sub">Simulator balap formula dengan 46 mobil dan 17 sirkuit.</div>
+   <div class="boost"><div class="lbl">FPS Boost</div><div class="chips" data-key="boost"><div class="chip" data-v="off">Mati</div><div class="chip" data-v="boost">Boost</div><div class="chip" data-v="maks">Maks</div></div></div></div>
+  <div class="nav scroll">
+   <div class="btn nv pri" data-go="career">Karier pembalap<small>Musim penuh</small></div>
+   <div class="btn nv" data-go="champ">Kejuaraan dunia<small>7 ronde</small></div>
+   <div class="btn nv" id="mWk">Akhir pekan balapan<small>Latihan · Q1-Q3 · Balapan</small></div>
+   <div class="btn nv" data-go="tracks-race">Balapan cepat<small>Satu balapan</small></div>
+   <div class="btn nv" data-go="tracks-tt">Time trial<small>Lawan waktu</small></div>
+   <div class="btn nv" data-go="driver"><span>Pilih pembalap</span><small id="drvCur">4 karakter</small></div>
+   <div class="btn nv btn14" data-go="special"><span>★ Special Season</span><small>33 mobil · F1 2010, 2013, 2014</small></div>
+   <div class="nav4"><div class="btn sm2" data-go="garage">Garasi</div><div class="btn sm2" data-go="setup">Setup</div><div class="btn sm2" data-go="settings">Opsi</div><div class="btn sm2" data-go="how">Bantuan</div></div>
+  </div></div></div>
+ <div class="scr clear" id="s-garage"><div class="gwrap gt">
+  <div class="gtopbar"><div class="chip gtc" id="gLivery">🎨 Livery Studio</div><div class="chip gtc" id="gCond">Kondisi<span id="gCondT"></span></div><div class="chip gtc" id="gLogo">🖼 Logo</div><div class="chip gtc hide" id="gLogoReset">↺ Logo asli</div><input type="file" id="gLogoFile" accept="image/*" class="hide"></div>
+  <div class="gteam"><div class="gtag" id="gTag">PILIH TIM</div><div class="gtline"></div><div class="gtname" id="gName">—</div><div class="gtsub" id="gDesc"></div></div>
+  <div class="ginfo"><div class="ginfot"><b id="gInfoT">MODEL</b><i>▲</i></div><div class="ginfod" id="gInfoD"></div></div>
+  <div class="gcam" id="gCam"><div class="gcb2" data-v="pan" id="gPan" title="Mode geser">✥</div><div class="gcb2" data-v="zin">＋</div><div class="gcb2" data-v="zout">－</div><div class="gcb2 gcv" data-v="cycle" id="gView">3/4</div></div>
+  <div class="gempty hide" id="gEmpty"></div>
+  <div class="gbot">
+   <div class="gcond hide" id="gCondP"><div><div class="lbl">Waktu</div><div class="chips" data-key="tod"><div class="chip" data-v="bawaan">Bawaan</div><div class="chip" data-v="pagi">Pagi</div><div class="chip" data-v="siang">Siang</div><div class="chip" data-v="sore">Sore</div><div class="chip" data-v="malam">Malam</div><div class="chip" data-v="acak">Acak</div></div></div><div><div class="lbl">Cuaca</div><div class="chips" data-key="weather"><div class="chip" data-v="cerah">Cerah</div><div class="chip" data-v="panas">Panas</div><div class="chip" data-v="hujan">Hujan</div><div class="chip" data-v="badai">Badai</div><div class="chip" data-v="dinamis">Dinamis</div><div class="chip" data-v="acak">Acak</div></div></div><div class="sub">Berlaku di semua sirkuit dan mode. Saat hujan, grip turun dan ban Intermediate/Wet dipasang otomatis. Dinamis: balapan dimulai kering lalu hujan datang di tengah balapan dan lintasan mengering perlahan (atau sebaliknya).</div></div>
+   <div class="bar" id="gBar"><i></i></div>
+   <div class="hs gtl" id="gList"></div>
+   <div class="gfrow"><div class="gmodels" id="gModels"></div><div class="gfr2"><div class="gfil" id="gFilter"><span class="gf on" data-f="all">Semua</span><span class="gf" data-f="now">Grid 2026</span><span class="gf" data-f="classic">Klasik</span></div><div class="gstep"><span id="gPrev">‹</span><span id="gNext">›</span></div></div></div>
+   <div class="ghints"><span class="gh"><u>R</u> PUTAR</span><span class="gh"><u>⊕</u> ZOOM</span><span class="gh act" id="gPick"><u>✕</u> PILIH MOBIL</span><span class="gh act" id="gBack" data-go="main"><u>○</u> KEMBALI</span></div>
+  </div></div></div>
+<div class="scr clear" id="s-driver"><div class="gwrap">
+  <div class="gtop"><div class="btn sm2 ghost" id="dBack">‹ Kembali</div><div class="gtitle"><div class="cname" id="dName">—</div><div class="sub" id="dDesc"></div></div><div></div></div>
+  <div class="btn gnav" id="dPrev">‹</div><div class="btn gnav" id="dNext">›</div>
+  <div class="gbot"><div class="ghint">Geser untuk memutar · cubit untuk zoom · pose berganti otomatis</div>
+   <div class="grow1"><div class="btn sm2 gcb" id="dPose">Ganti pose<span id="dPoseT"></span></div></div>
+   <div class="grow2"><div class="hs" id="dList"></div><div class="btn pri" id="dPick">Pilih pembalap</div></div></div>
+ </div></div>
+ <div class="scr" id="s-track"><div class="card"><h2>Pilih sirkuit</h2><div class="tprev"><canvas id="tPrev" width="560" height="260"></canvas><div class="tinfo"><b id="tName"></b><span id="tSub"></span><span id="tTag"></span><span class="rec" id="tRec"></span></div></div><div class="ts" id="tList"></div><div class="foot"><div class="btn" data-go="main">Kembali</div><div class="btn pri" id="tGo">Lanjut</div></div></div></div>
+ <div class="scr" id="s-race"><div class="card"><h2>Setelan balapan</h2><div class="sub" id="raceTrack"></div><div class="scroll opts">
+  <div><div class="lbl">Jumlah lap</div><div class="chips" data-key="laps" data-num="1"><div class="chip" data-v="2">2</div><div class="chip" data-v="3">3</div><div class="chip" data-v="5">5</div><div class="chip" data-v="10">10</div></div></div>
+  <div><div class="lbl">Level lawan</div><div class="chips" data-key="diff"><div class="chip" data-v="mudah">Mudah</div><div class="chip" data-v="sedang">Sedang</div><div class="chip" data-v="sulit">Sulit</div></div></div>
+  <div><div class="lbl">Jumlah lawan</div><div class="chips" data-key="nAI" data-num="1"><div class="chip" data-v="3">3</div><div class="chip" data-v="7">7</div><div class="chip" data-v="11">11 (total 12)</div></div></div>
+  <div><div class="lbl">Mobil lawan</div><div class="chips" data-key="field"><div class="chip" data-v="mix">Campuran</div><div class="chip" data-v="f14">★ Season 2014</div><div class="chip" data-v="f13">★ Season 2013</div><div class="chip" data-v="f10">★ Season 2010</div><div class="chip" data-v="f05">★ Season 2005</div><div class="chip" data-v="f02">★ Season 2002</div><div class="chip" data-v="f20">★ Season 2019-2021</div><div class="chip" data-v="f08">★ Season 2008-2009</div><div class="chip" data-v="f18">★ Season 2015-2018</div><div class="chip" data-v="f26">★ Season 2026</div><div class="chip" data-v="f90">★ Season 1986-1998</div><div class="chip" data-v="f70">★ Season 1972-1983</div><div class="chip" data-v="special">★ Special Season</div></div></div>
+  <div><div class="lbl">Posisi start</div><div class="chips" data-key="slot" data-num="1"><div class="chip" data-v="0">Pole</div><div class="chip" data-v="5">Tengah</div><div class="chip" data-v="11">Paling belakang</div></div></div>
+  <div><div class="lbl">Waktu</div><div class="chips" data-key="tod"><div class="chip" data-v="bawaan">Bawaan</div><div class="chip" data-v="pagi">Pagi</div><div class="chip" data-v="siang">Siang</div><div class="chip" data-v="sore">Sore</div><div class="chip" data-v="malam">Malam</div><div class="chip" data-v="acak">Acak</div></div></div>
+  <div><div class="lbl">Cuaca</div><div class="chips" data-key="weather"><div class="chip" data-v="cerah">Cerah</div><div class="chip" data-v="panas">Panas</div><div class="chip" data-v="hujan">Hujan</div><div class="chip" data-v="badai">Badai</div><div class="chip" data-v="dinamis">Dinamis</div><div class="chip" data-v="acak">Acak</div></div></div></div>
+  <div class="foot"><div class="btn" data-go="main">Kembali</div><div class="btn pri" id="startRace">Mulai balapan</div></div></div></div>
+ <div class="scr" id="s-setup"><div class="card"><h2>Setup mobil</h2><div class="sub">Semua pengaturan berpengaruh nyata di fisika: ban (tekanan, camber, toe, kompon), aero, ketinggian, suspensi, rem, gearing, mesin, bahan bakar, bantuan, kontrol.</div><div class="scroll" id="setupList"></div><div class="foot"><div class="btn" data-go="back">Kembali</div><div class="btn" id="setupReset">Reset</div></div></div></div>
+ <div class="scr" id="s-settings"><div class="card"><h2>Pengaturan</h2><div class="scroll">
+  <div><div class="lbl">Grafik</div><div class="chips" data-key="gfx"><div class="chip" data-v="rendah">Rendah</div><div class="chip" data-v="sedang">Sedang</div><div class="chip" data-v="tinggi">Tinggi</div><div class="chip" data-v="ultra">Ultra</div><div class="chip" data-v="autentik">Autentik</div></div></div>
+  <div><div class="lbl">Kontrol</div><div class="chips" data-key="control"><div class="chip" data-v="button">Tombol ◀ ▶</div><div class="chip" data-v="gyro">Miringkan HP (eksperimental)</div></div></div>
+  <div><div class="lbl">Waktu</div><div class="chips" data-key="tod"><div class="chip" data-v="bawaan">Bawaan</div><div class="chip" data-v="pagi">Pagi</div><div class="chip" data-v="siang">Siang</div><div class="chip" data-v="sore">Sore</div><div class="chip" data-v="malam">Malam</div><div class="chip" data-v="acak">Acak</div></div></div>
+  <div><div class="lbl">Cuaca</div><div class="chips" data-key="weather"><div class="chip" data-v="cerah">Cerah</div><div class="chip" data-v="panas">Panas</div><div class="chip" data-v="hujan">Hujan</div><div class="chip" data-v="badai">Badai</div><div class="chip" data-v="dinamis">Dinamis</div><div class="chip" data-v="acak">Acak</div></div></div>
+  <div><div class="lbl">Suara</div><div class="chips" data-key="sound" data-bool="1"><div class="chip" data-v="1">Nyala</div><div class="chip" data-v="0">Mati</div></div></div>
+  <div><div class="lbl">Getaran kamera</div><div class="chips" data-key="shake" data-num="1"><div class="chip" data-v="0">Mati</div><div class="chip" data-v="1">Halus</div><div class="chip" data-v="2">Kuat</div></div></div>
+  <div><div class="lbl">Keluar lintasan membatalkan lap</div><div class="chips" data-key="lapInvalid" data-bool="1"><div class="chip" data-v="0">Mati</div><div class="chip" data-v="1">Nyala</div></div></div>
+  <div><div class="lbl">Aturan balapan (pit, safety car, steward)</div><div class="chips" data-key="rules" data-bool="1"><div class="chip" data-v="1">Nyala</div><div class="chip" data-v="0">Mati</div></div></div>
+  <div><div class="lbl">Kualitas grafis otomatis (mengikuti FPS)</div><div class="chips" data-key="autoGfx" data-bool="1"><div class="chip" data-v="1">Nyala</div><div class="chip" data-v="0">Mati</div></div></div>
+  <div><div class="lbl">Suara kerumunan, pit, dan lawan (v33)</div><div class="chips" data-key="ambFx" data-bool="1"><div class="chip" data-v="0">Mati</div><div class="chip" data-v="1">Nyala</div></div></div>
+  <div><div class="lbl">Lampu malam-hujan lanjutan (v33)</div><div class="chips" data-key="nightFx" data-bool="1"><div class="chip" data-v="0">Mati</div><div class="chip" data-v="1">Nyala</div></div></div>
+  <div><div class="lbl">Gestur driver tambahan (v33)</div><div class="chips" data-key="gestFx" data-bool="1"><div class="chip" data-v="0">Mati</div><div class="chip" data-v="1">Nyala</div></div></div>
+  <div><div class="lbl">Efek pagi/siang/sore: kilau matahari, debu, kabut (grafik Tinggi ke atas)</div><div class="chips" data-key="dayFx" data-bool="1"><div class="chip" data-v="0">Mati</div><div class="chip" data-v="1">Nyala</div></div></div>
+  <div><div class="lbl">Radio tim (F1)</div><div class="chips" data-key="radio"><div class="chip" data-v="off">Mati</div><div class="chip" data-v="teks">Teks</div><div class="chip" data-v="suara">Suara</div></div></div>
+  <div><div class="lbl">Letupan knalpot dan bunyi gigi</div><div class="chips" data-key="engFx" data-bool="1"><div class="chip" data-v="0">Mati</div><div class="chip" data-v="1">Nyala</div></div></div>
+  <div><div class="lbl">Layar penuh otomatis</div><div class="chips" data-key="autoFs" data-bool="1"><div class="chip" data-v="0">Mati</div><div class="chip" data-v="1">Nyala</div></div></div>
+  <div><div class="lbl">Kaca spion (lebih berat)</div><div class="chips" data-key="mirror" data-bool="1"><div class="chip" data-v="0">Mati</div><div class="chip" data-v="1">Nyala</div></div></div>
+  <div class="row"><div class="lbl">Sudut pandang</div><input type="range" id="fovR" min="55" max="105" step="1"><div class="val" id="fovV"></div></div>
+  <div class="lbl">Volume suara</div><div class="row"><div class="lbl">Utama</div><input type="range" data-vol="master" min="0" max="1" step=".05"></div><div class="row"><div class="lbl">Musik</div><input type="range" data-vol="music" min="0" max="1" step=".05"></div><div class="row"><div class="lbl">Mesin</div><input type="range" data-vol="eng" min="0" max="1" step=".05"></div><div class="row"><div class="lbl">Efek balap</div><input type="range" data-vol="fx" min="0" max="1" step=".05"></div><div class="row"><div class="lbl">Suara menu</div><input type="range" data-vol="ui" min="0" max="1" step=".05"></div>
+  </div><div class="btn" data-go="back">Kembali</div></div></div>
+ <div class="scr" id="s-how"><div class="card"><h2>Cara main</h2><div class="scroll"><ul class="how">
+  <li>Tahan <b>GAS</b> untuk akselerasi, <b>REM</b> untuk mengerem. Tahan rem sampai berhenti dan mobil akan <b>mundur</b> (gigi R); tekan GAS untuk mengerem lalu maju lagi.</li>
+  <li>Ketuk ◀ ▶ sebentar-sebentar untuk berbelok. Makin cepat mobil, makin kecil sudut kemudinya.</li>
+  <li>Jangan berbelok sambil mengerem terlalu keras atau gas terlalu dalam di tikungan lambat: ban punya batas grip bersama.</li>
+  <li><b>ERS</b> mengganti mode tenaga baterai, <b>CAM</b> (tombol C) mengganti kamera: kokpit, T-cam, TV Pod, TV Pod Offset, TV Pod Offset Kiri, sayap depan, chase, drone, rendah-belakang, pinggir lintasan, <b>II</b> untuk jeda.</li>
+  <li>DRS terbuka otomatis di lintasan lurus utama saat gas penuh dan dekat mobil di depan.</li>
+  <li>Keluar lintasan = grip turun; rumput dan kerikil sangat licin. Menabrak dinding atau mobil lain merusak laju.</li>
+  <li>Start dini kena penalti 5 detik. Keluar lintasan dengan keempat roda membatalkan lap.</li>
+  <li>Keyboard/gamepad juga bisa: W/S, A/D, Q/E, C, R.</li></ul></div><div class="btn" data-go="main">Kembali</div></div></div>
+ <div class="scr" id="s-pause"><div class="card"><h2>Jeda</h2><div class="btn pri" id="pResume">Lanjut</div><div class="btn pri hide" id="pQEnd">Selesai kualifikasi</div><div class="grid2"><div class="btn" id="pRestart">Ulang</div><div class="btn" id="pReplay">▶ Replay</div><div class="btn" data-go="setup">Setup</div><div class="btn" id="pCalib">Kalibrasi miring</div><div class="btn" id="pMenu">Menu utama</div></div></div></div>
+ <div class="scr" id="s-weekend"><div class="card"><h2 id="wkT">Akhir pekan</h2><div class="sub" id="wkSub"></div><div class="scroll" id="wkBody"></div><div class="foot"><div class="btn" id="wkExit">Keluar</div><div class="btn pri" id="wkGo">Mulai</div></div></div></div>
+ <div class="scr" id="s-results"><div class="card"><h2 id="resT">Hasil balapan</h2><div class="scroll"><table id="resTab"></table></div><div class="foot"><div class="btn" id="rMenu">Menu utama</div><div class="btn pri" id="rAgain">Balapan lagi</div></div></div></div>
+ <div class="scr" id="s-c"><div class="cwrap"><div id="cHead"></div><div class="cmid hide" id="cMid"></div><div class="cbody scroll" id="cBody"></div><div class="cnav hide" id="cNav"></div></div></div>
+ <div id="load"><div id="loadT">Memuat…</div><div class="bar"><i id="loadB"></i></div></div>
+</div>
+<div id="settle" class="hide"><span id="settleT"></span><div class="btn sm2" id="settleSkip">Lewati ▶▶</div></div><div id="ctoast"></div>
+<div id="err"></div>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
+<script>/* v10: buang service worker / cache lama yang bisa menyajikan versi usang */ try { navigator.serviceWorker && navigator.serviceWorker.getRegistrations().then(r => r.forEach(x => x.unregister())); window.caches && caches.keys().then(k => k.forEach(n => caches.delete(n))); } catch (e) { }</script>
+<div class="scr clear" id="s-livery"></div>
+<script type="module" src="src/main.js?v=119"></script></body></html>

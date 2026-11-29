@@ -1,0 +1,36 @@
+TAMBAH KARAKTER (v52)
+=====================
+CARA 1 - UPLOAD DARI DALAM GAME (paling mudah)
+  1. Buka layar "Pembalap" (pilih pembalap).
+  2. Tekan  "＋ Upload GLB"  -> pilih file .glb dari HP/PC.
+  3. Isi nama (boleh "Nama @ Judul Game #tinggi_cm", contoh: Rem @ Re Zero #154), OK.
+  4. Karakter langsung muncul di daftar & bisa dipilih ("Pilih pembalap"). Disimpan di peramban (IndexedDB):
+     tetap ada setelah refresh. Tombol "Hapus" muncul saat karakter upload dipilih.
+  Batas: .glb saja (bukan .gltf + berkas terpisah), maks 80 MB, maks ~400 rb segitiga.
+  Catatan: data tersimpan per peramban/perangkat. Hapus data situs / mode incognito = karakter hilang.
+
+  Hasil di game (v54):
+   - Rig OTOMATIS 21 tulang: pinggul, 3 ruas badan, leher, kepala, bahu (kiri/kanan), lengan atas, lengan bawah, tangan, jari (1 grup per tangan:
+     genggam/buka), paha, betis, kaki. Sendi dari skeleton model bila terbaca (dicari lewat hierarki, nama apa pun), kalau tidak dari siluet.
+     Bobot kulit otomatis. Skinning dihitung di CPU (bukan SkinnedMesh), jadi tidak tergantung versi/pengaturan GPU.
+   - Sendi dicari 3 cara, urut: (1) skeleton dengan nama dikenal (Mixamo/UE/Biped...), (2) skeleton APA PUN lewat STRUKTUR: kaki = dua tulang
+     terendah, pinggul = pertemuan kedua kaki, pergelangan = simpul bercabang >=3 (tempat jari bermula), siku/bahu = leluhurnya (tanpa nama tulang),
+     (3) siluet model. Contoh: Spider-Gwen (tulang bernama Bone013, Bone014...) terbaca lewat cara 2.
+   - Bobot kulit: bila model punya skeleton terbaca, dipakai bobot kulit ASLI model (dipetakan ke 21 tulang lewat peran tulang),
+     sehingga rok/rambut/kain ikut benar. Tiap konfigurasi rig DIUJI otomatis (lengan harus benar-benar terangkat di pose Juara!);
+     urutan: skeleton + bobot asli, skeleton + bobot otomatis, siluet + bobot otomatis. Hasilnya tampil sebagai pesan singkat
+     "Rig: ..." saat karakter dibuka. Kalau tertulis "(uji lengan gagal)" kirim screenshot-nya.
+   - Model TIDAK PERNAH tampil T-pose: pose pertama langsung diterapkan sebelum frame pertama. Pose awal T / A / V didukung.
+   - Menu: 6 pose berganti otomatis + gerak idle terus-menerus (napas, goyang pinggul, kepala menoleh): Siaga, Pegang setir, Melambai,
+     Juara!, Hormat, Berkacak. Tombol "Ganti pose" menampilkan nama pose di sampingnya.
+   - Kokpit: badan atas + kepala dari modelmu, kepala ikut menoleh, lengan sederhana (silinder warna baju + tangan) ikut IK setir
+     (awalnya sudah mengarah ke setir, tidak lagi lurus ke samping). Kaki dan lengan asli model dipotong di kokpit. Lawan AI tidak memakai karakter upload.
+   - Kalau rig gagal, muncul pesan "Rig error: ..." di layar (dan di konsol) - kirim pesannya.
+   - Model > 150 rb vertex: skinning tiap 2 frame agar tetap ringan.
+
+CARA 2 - SKRIP OFFLINE (kualitas rig lebih bagus untuk model berskeleton)
+  Taruh GLB di models/tambah/, jalankan  python3 tools/auto/tambah.py  (lihat komentar di file itu / BACA-DULU.txt).
+  Menghasilkan model menu berpose tulang + driver kokpit seperti karakter bawaan, ditulis ke models/characters.json.
+
+Batasan jujur: kode upload di game diuji di Node (deteksi hadap, pencari sendi Mixamo/UE, bobot kulit, matematika pose lewat stub three.js),
+BELUM dijalankan di browser sungguhan dengan GLB aslimu. Kalau ada yang aneh (hadap salah, kepala terpotong, tidak muncul), kirim screenshot + nama file.

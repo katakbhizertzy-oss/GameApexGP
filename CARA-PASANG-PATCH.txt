@@ -1,0 +1,8 @@
+PATCH v119b (perbaikan bercak hitam di aspal). Timpa ke GameApexGP/sim/ lalu hard refresh. Hanya 1 berkas: src/realarena.js
+Penyebab bercak hitam (salah di v119): tekstur transparan di aspal (bekas karet ban yang tipis & lembut) diubah jadi "cutout" keras (alphaTest) -> jadi bercak pekat bertepi kasar.
+DIKEMBALIKAN seperti v118 (tampilan identik):
+ - material asli GLB (tidak lagi diganti Lambert), transparansi/blending asli, efek jalan basah (roughness), anisotropi tekstur sampai 8.
+ - urutan gambar decal (lapisan aspal/karet) dipertahankan dengan renderOrder per mesh asli, jadi pemecahan mesh tidak mengubah tumpukan lapisan.
+TETAP DIPAKAI dari v119 (tidak mengubah tampilan, hanya mempercepat):
+ - hanya 1 sirkuit realistis di memori (GLB lama dibuang total saat ganti/keluar, yang baru dimuat sesudahnya),
+ - mesh dipecah per 180 m supaya frustum culling bekerja, potongan padat (pohon/tribun) > 700 m disembunyikan, bayangan hanya diterima dekat lintasan, matriks dunia statis.

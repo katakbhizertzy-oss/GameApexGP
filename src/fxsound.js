@@ -1,0 +1,16 @@
+// APEX GP v29 — efek suara sintetis: letupan knalpot, bunyi pindah gigi, squelch + statis radio tim (semua lewat WebAudio, tanpa berkas audio).
+let nb = null; export const noise = AC => nb || (nb = (() => { const b = AC.createBuffer(1, AC.sampleRate, AC.sampleRate), d = b.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; return b; })());
+export function burst(AC, dest, t, { f = 1000, q = 1, type = 'bandpass', peak = 0.4, att = 0.004, dec = 0.09 }) { const s = AC.createBufferSource(); s.buffer = noise(AC); const fl = AC.createBiquadFilter(), g = AC.createGain(); fl.type = type; fl.frequency.value = f; fl.Q.value = q;
+  g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(Math.max(0.0002, peak), t + att); g.gain.exponentialRampToValueAtTime(0.0001, t + att + dec); s.connect(fl); fl.connect(g); g.connect(dest); s.start(t, Math.random() * 0.5, att + dec + 0.05); }
+export function tone(AC, dest, t, { f0 = 140, f1 = 45, type = 'sine', peak = 0.4, att = 0.005, dec = 0.09 }) { const o = AC.createOscillator(), g = AC.createGain(); o.type = type; o.frequency.setValueAtTime(f0, t); o.frequency.exponentialRampToValueAtTime(Math.max(20, f1), t + att + dec);
+  g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(Math.max(0.0002, peak), t + att); g.gain.exponentialRampToValueAtTime(0.0001, t + att + dec); o.connect(g); g.connect(dest); o.start(t); o.stop(t + att + dec + 0.03); }
+// letupan knalpot saat mengerem/lepas gas: ledakan pendek + dentuman rendah (k = kekuatan 0..1.2)
+export function backfire(AC, dest, k = 1) { const t = AC.currentTime; burst(AC, dest, t, { f: 600 + Math.random() * 1000, q: 0.8, peak: 0.55 * k, dec: 0.08 + Math.random() * 0.06 }); tone(AC, dest, t, { f0: 150, f1: 42, peak: 0.55 * k, dec: 0.1 });
+  if (Math.random() < 0.4) { const t2 = t + 0.05 + Math.random() * 0.05; burst(AC, dest, t2, { f: 1200, q: 1.2, peak: 0.3 * k, dec: 0.05 }); tone(AC, dest, t2, { f0: 120, f1: 50, peak: 0.25 * k, dec: 0.06 }); } }
+// pindah gigi: klik mekanis + dentuman; downshift diberi "blip" (semburan gas) naik cepat
+export function shift(AC, dest, up, k = 1) { const t = AC.currentTime; burst(AC, dest, t, { f: 2200, q: 2, peak: 0.22 * k, att: 0.002, dec: 0.03 }); tone(AC, dest, t + 0.004, { f0: up ? 170 : 130, f1: 80, peak: 0.3 * k, dec: 0.07 });
+  if (!up) tone(AC, dest, t + 0.03, { f0: 200, f1: 380, type: 'sawtooth', peak: 0.12 * k, att: 0.01, dec: 0.1 }); else burst(AC, dest, t + 0.02, { f: 900, q: 0.7, type: 'lowpass', peak: 0.1 * k, dec: 0.08 }); }
+// radio tim: bunyi buka/tutup (squelch) dan statis selama bicara
+export function squelch(AC, dest, open) { const t = AC.currentTime; tone(AC, dest, t, { f0: open ? 1500 : 950, f1: open ? 1500 : 950, peak: 0.13, att: 0.004, dec: 0.05 }); burst(AC, dest, t, { f: 2600, q: 0.8, peak: 0.12, dec: open ? 0.04 : 0.09 }); }
+export function staticLoop(AC, dest) { const s = AC.createBufferSource(); s.buffer = noise(AC); s.loop = true; const f = AC.createBiquadFilter(), g = AC.createGain(); f.type = 'bandpass'; f.frequency.value = 1900; f.Q.value = 0.6; g.gain.value = 0.0001; g.gain.setTargetAtTime(0.03, AC.currentTime, 0.02);
+  s.connect(f); f.connect(g); g.connect(dest); s.start(); return { stop() { try { g.gain.setTargetAtTime(0.0001, AC.currentTime, 0.02); s.stop(AC.currentTime + 0.12); } catch (e) { } } }; }
