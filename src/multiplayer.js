@@ -124,7 +124,7 @@ export function initMultiplayer(ctx) {
   let view = 'home', pickQ = '', errMsg = '', busy = false;
   const defSet = () => ({ track: tracks.some(t => t.id === cfg.track) ? cfg.track : tracks[0].id, laps: 3, weather: 'cerah', tod: 'bawaan', fill: 8, diff: 'sedang' });
   const savedCfg = {}; let cfgHeld = false;
-  const holdCfg = (set, drv) => { if (!cfgHeld) { Object.assign(savedCfg, { rules: cfg.rules, weather: cfg.weather, tod: cfg.tod, driver: cfg.driver }); cfgHeld = true; } cfg.rules = false; cfg.weather = set.weather; cfg.tod = set.tod; cfg.driver = drv; };
+  const holdCfg = (set, drv) => { if (!cfgHeld) { Object.assign(savedCfg, { rules: cfg.rules, weather: cfg.weather, tod: cfg.tod, driver: cfg.driver, track: cfg.track }); cfgHeld = true; } cfg.rules = false; cfg.weather = set.weather; cfg.tod = set.tod; cfg.driver = drv; cfg.track = set.track; };
   const releaseCfg = () => { if (!cfgHeld) return; Object.assign(cfg, savedCfg); cfgHeld = false; };
 
   // ---------------- UI ----------------
@@ -298,7 +298,7 @@ export function initMultiplayer(ctx) {
     S.loadT = setTimeout(() => { if (S && S.host && S.phase === 'loading') sendGo(true); }, 60000);
   }
   async function beginRace(m) {
-    if (!S) return; const f = Array.isArray(m.field) ? m.field.slice(0, MAX_GRID) : []; if (f.length < 1) return;
+    if (!S) return; const sess = S; const f = Array.isArray(m.field) ? m.field.slice(0, MAX_GRID) : []; if (f.length < 1) return;
     const set = cleanSet(m.set, S.set); S.set = set; S.field = f.map((x, i) => ({ slot: i, owner: x.owner | 0, bot: !!x.bot, name: cleanName(x.name) || 'Pembalap', carId: validCar(x.carId) ? x.carId : CARS[0].id, drvId: validDrv(x.drvId) ? x.drvId : DRIVER_IDS[0], prof: Math.abs(x.prof | 0) % DRIVERS.length }));
     if (!S.host) S.phase = 'loading'; S.ghosts.clear(); S.clocks.clear(); S.ready = new Set(); S.finishedMe = false; S.res = null; S.resSent = false; S.pendingGo = null; S.race0 = false;
     const slot = mySlot(); if (slot < 0) { toast('Kamu tidak ada di grid', 2); leave(true); return; }
@@ -310,7 +310,8 @@ export function initMultiplayer(ctx) {
     try {
       await ctx.prepareTrack(set.track);
       await ctx.startRace(false, { track: set.track, laps: set.laps, difficulty: set.diff, field, car: me.car, perf: ctx.perfFor(me.car, set.track), mp: true });
-    } catch (e) { ctx.showErr('multiplayer: ' + (e.message || e)); }
+    } catch (e) { if (S === sess) { console.error('[mp] gagal mulai', e); ctx.showErr('multiplayer: ' + (e.message || e) + ' | ' + String(e.stack || '').split('\n').slice(1, 3).map(x => x.trim().replace(/https?:\/\/[^/]+\//, '')).join(' < ')); } }
+    if (S !== sess) return; // sudah keluar room saat memuat: tidak perlu apa-apa
     S && (S.nav = false);
     if (!S || ctx.getMode() !== 'race' || !ctx.getRace()) { if (S) { toast('Gagal memulai balapan', 2.4); leave(true); } return; }
     S.phase = 'race'; S.race0 = true; showWait('Menunggu pemain lain siap…');
@@ -372,7 +373,7 @@ export function initMultiplayer(ctx) {
   function hostBackToLobby() { if (!S || !S.host) return; bcast({ t: 'lobby', players: playersMsg(), set: S.set }); backToLobby(); pushLobby(); }
   function leave(silent, noMenu) {
     if (!S) return; const was = S, pr = peer; was.left = true; try { if (was.host) bcast({ t: 'bye' }); else send(was.hostConn, { t: 'bye' }); } catch (e) { }
-    clearTimeout(was.loadT); clearTimeout(was.helloT); const inRace = was.phase === 'race' || was.phase === 'loading' || was.phase === 'results';
+    clearTimeout(was.loadT); clearTimeout(was.helloT); if (was.phase === 'loading' && ctx.abortRace) { try { ctx.abortRace(); } catch (e) { } } const inRace = was.phase === 'race' || was.phase === 'loading' || was.phase === 'results';
     setTimeout(() => { try { closeAll(was, pr); } catch (e) { } }, 300); S = null; peer = null; ov.classList.remove('on'); hideWait(); releaseCfg(); view = 'home';
     if (inRace && !noMenu) { try { ctx.toMenu(); } catch (e) { } } else if (!inRace) ctx.scr('main');
   }
