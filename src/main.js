@@ -16,7 +16,7 @@ import { physicsFor, resolveEnv, autoTyre, WEATHERS, TODS } from './env.js';
 import { buildArena } from './arena.js'; import { REAL_LAYOUTS, REAL_IDS } from './realtracks.js'; import { buildRealArena, preloadReal, realCached, freeReal } from './realarena.js';
 import { preloadTrees } from './scenery.js';
 import { CARS, PACKS, inPack, isSpecial, loadModel, unloadModel, ready, makeVisual, makeProxy, carQuality, setCoat, DRIVER_IDS, loadDriver, preferDriver } from './cars.js?v=113';
-import { createLiveryStudio, liveryForCar } from './livery-ui.js?v=98';
+import { createLiveryStudio, liveryForCar, attachWrapTo } from './livery-ui.js?v=99'; // v99: livery sendiri (UV penuh) oleh @Zakhwaz
 import { padRead } from './gamepad.js?v=116'; import { createGarage } from './garage.js?v=98'; // v35: garasi per tim // v34: Livery Studio
 import { createChars, CHAR_INFO } from './charselect.js?v=113';
 import { initCareer } from './career/ui.js';
@@ -222,7 +222,7 @@ const pvCar = new Car(); { const i = T.N - 4; pvCar.reset(T.x[i], T.z[i], T.psi[
 let pvDrv = null; let pvLv = '';
 const lvOpt = id => { const L = liveryForCar(id), c = CARS.find(x => x.id === id); return L ? { carId: id, hint: c && c.color, data: L, quality: (cfg.gfx === 'rendah' || cfg.gfx === 'sedang') ? 0.625 : 1 } : null; };
 const pvStale = id => pvId !== id || pvDrv !== cfg.driver || pvLv !== JSON.stringify((liveryForCar(id) || 0));
-function setPreview(id) { if (pvVis) { scene.remove(pvVis.root); if (pvVis.livery) pvVis.livery.dispose(); } pvLv = JSON.stringify((liveryForCar(id) || 0)); pvVis = makeVisual(ready.get(id), { driver: cfg.driver, livery: lvOpt(id) }); pvId = id; pvDrv = cfg.driver; scene.add(pvVis.root); pvVis.update(pvCar, 0); }
+function setPreview(id) { if (pvVis) { scene.remove(pvVis.root); if (pvVis.livery) pvVis.livery.dispose(); } pvLv = JSON.stringify((liveryForCar(id) || 0)); pvVis = makeVisual(ready.get(id), { driver: cfg.driver, livery: lvOpt(id) }); attachWrapTo(pvVis, id); /* livery unggahan (kalau ada) */ pvId = id; pvDrv = cfg.driver; scene.add(pvVis.root); pvVis.update(pvCar, 0); }
 let carOverride = null, session = null, lastOpts = [false, {}], finishing = false, settleSkip = false; const pcar = () => carOverride || cfg.car; let career = null;
 const player = new Car(); let playerVis = null; const ids = () => [...ready.keys()];
 

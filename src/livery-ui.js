@@ -5,6 +5,7 @@ import { ELEMENTS, CATS, EL } from './livery-lib.js?v=94';
 import { ALL_TEMPLATES, TPL_CATS, SIL_L, buildTemplate } from './livery-tpl.js?v=94';
 import { rasterBlueprint, tintBlueprint } from './livery-bp.js?v=94';
 import { collectMeshes } from './livery3d.js?v=94';
+import * as W from './livery-wrap.js?v=1'; // livery sendiri (gambar UV penuh) — @Zakhwaz
 
 const KEY = 'apex-livery34';
 let store = { cars: {}, slots: {} }; try { const s = JSON.parse(localStorage.getItem(KEY) || '{}'); if (s && s.cars) store = { cars: s.cars || {}, slots: s.slots || {} }; } catch (e) { }
@@ -16,8 +17,13 @@ const persistImgs = () => { try { localStorage.setItem(IKEY, JSON.stringify(imgs
 const MAX_IMGS = 16;
 let _active = null; // { carId, L } saat studio terbuka
 // livery yang harus dipakai pada mobil id (null = pakai asli)
-export function liveryForCar(id) { if (_active && _active.carId === id) return _active.L; const s = store.cars[id]; if (!s) return null; const L = C.sanitize(s); return C.isBlank(L) ? null : L; }
-export function hasLivery(id) { const s = store.cars[id]; return !!s && !C.isBlank(C.sanitize(s)); }
+export function liveryForCar(id) {
+  let L = null; if (_active && _active.carId === id) L = _active.L; else { const s = store.cars[id]; if (s) { const x = C.sanitize(s); L = C.isBlank(x) ? null : x; } }
+  const w = W.activeWrap(id); if (!w) return L;
+  L = L ? JSON.parse(JSON.stringify(L)) : C.defaultLivery(); L.paint.mode = 'off'; L.paint.finish = 'asli'; L.wrap = { id: w.id, t: w.t | 0 }; return L; // livery unggahan aktif: cat dasar dimatikan, stiker tetap di atasnya
+}
+export function hasLivery(id) { if (W.activeWrap(id)) return true; const s = store.cars[id]; return !!s && !C.isBlank(C.sanitize(s)); }
+export const attachWrapTo = (vis, id) => W.attachWrap(vis, id); // dipanggil main.js setelah visual pratinjau/balapan dibuat
 
 const PALETTE = ['#ffffff', '#d9dde2', '#8a929b', '#3a3f46', '#111111', '#e10600', '#ff3b30', '#ff7a00', '#ffb300', '#ffd800', '#c6e600', '#2ecc40', '#00a86b', '#00d2be', '#00e5ff', '#1e90ff', '#0a3c9e', '#0b1f66', '#6a35ff', '#b13cff', '#ff2bd6', '#ff6fa8', '#7a4b2a', '#d4af37', '#c0c6cc', '#4b5320', '#e8e4cf', '#ff4d00'];
 const PLN = { L: 'Kiri', R: 'Kanan', T: 'Atas', F: 'Depan', B: 'Belakang' };
@@ -38,11 +44,11 @@ export function createLiveryStudio(ctx) {
  <div class="lvbar" id="lvBar"><div class="lvplanes" id="lvPlanes"></div><div class="lvbtools hide" id="lvBTools"><div class="chip on" data-tool="sel">✥ Pilih</div><div class="chip" data-tool="pen">✎ Pena</div><div class="chip" data-tool="poly">⬠ Poligon</div><div class="chip" data-z="-1">－</div><div class="chip" data-z="1">＋</div><div class="chip" data-z="0">Pas</div></div></div>
  <div class="lvpanel" id="lvPanel"><div class="lvtabs" id="lvTabs"></div><div class="lvbody scroll" id="lvBody"></div>
   <div class="lvpal hide" id="lvPal"><div class="lvpalh"><span id="lvPalT">Warna</span><span class="lvx" id="lvPalX">✕</span></div><div class="lvpalg" id="lvPalG"></div><label class="lvnative">Warna bebas…<input type="color" id="lvNative" value="#ff0000"></label></div></div>
- <div class="lvmsg hide" id="lvMsg"></div><input type="file" id="lvFile" accept="image/*" class="hide"></div>`;
+ <div class="lvmsg hide" id="lvMsg"></div><input type="file" id="lvFile" accept="image/*" class="hide"><input type="file" id="lvWrapFile" accept="image/png,image/jpeg,image/webp,.png,.jpg,.jpeg,.webp" class="hide"></div>`;
     ['lvBack', 'lvSub', 'lvUndo', 'lvRedo', 'lvMode', 'lvBoard', 'lvPlanes', 'lvBTools', 'lvPanel', 'lvTabs', 'lvBody', 'lvPal', 'lvPalT', 'lvPalX', 'lvPalG', 'lvNative', 'lvMsg', 'lvBar'].forEach(k => { el[k] = $(k); });
     el.lvTabs.innerHTML = TABS.map(t => `<div class="chip lvtab" data-tab="${t[0]}">${t[1]}</div>`).join('');
     el.lvPalG.innerHTML = PALETTE.map(c => `<i data-c="${c}" style="background:${c}"></i>`).join('');
-    bind(); $('lvFile').addEventListener('change', e => { const f = e.target.files && e.target.files[0]; if (f) loadPhoto(f); });
+    bind(); $('lvFile').addEventListener('change', e => { const f = e.target.files && e.target.files[0]; if (f) loadPhoto(f); }); $('lvWrapFile').addEventListener('change', e => { const f = e.target.files && e.target.files[0]; e.target.value = ''; if (f) onWrapFile(f); });
   }
   const TABS = [['cat', 'Cat'], ['tpl', 'Template'], ['add', 'Stiker'], ['txt', 'Teks'], ['pen', 'Pena'], ['lay', 'Layer'], ['set', 'Atur'], ['save', 'Simpan']];
 
@@ -53,7 +59,8 @@ export function createLiveryStudio(ctx) {
   let lastKey = '', lastT = 0;
   function mutate(fn, key) { const now = performance.now(); if (!(key && key === lastKey && now - lastT < 900)) push(); lastKey = key || ''; lastT = now; fn(); commit(); }
   let saveT = 0, ctlOK = false;
-  function apply3D() { const v = ctx.getPvVis(); const c = v && v.livery; if (c) { c.update(S.L); S.ctl = c; ctlOK = true; } else ctlOK = false; }
+  const effL = L => { const w = W.activeWrap(S.carId); if (!w) return L; const x = JSON.parse(JSON.stringify(L)); x.paint.mode = 'off'; x.paint.finish = 'asli'; return x; };
+  function apply3D() { const v = ctx.getPvVis(); const c = v && v.livery; if (c) { c.update(effL(S.L)); S.ctl = c; ctlOK = true; } else ctlOK = false; }
   function commit(noBoard) { _active.L = S.L; apply3D(); if (!noBoard) drawBoard(); clearTimeout(saveT); saveT = setTimeout(() => { store.cars[S.carId] = JSON.parse(JSON.stringify(S.L)); persist(); }, 350); }
   function updUR() { if (!el.lvUndo) return; el.lvUndo.style.opacity = S && S.undo.length ? 1 : .35; el.lvRedo.style.opacity = S && S.redo.length ? 1 : .35; }
   function undo() { if (!S || !S.undo.length) return; S.redo.push(snap()); S.L = C.sanitize(JSON.parse(S.undo.pop())); fixSel(); commit(); renderTab(); updUR(); }
@@ -209,7 +216,7 @@ ${p.mode === 'tint' ? slider('paint', 'cover', 'Cakupan warna', 0, 1, 0.01, p.co
     },
     tpl() {
       const cats = [['all', 'Semua'], ['dasar', 'Dasar']].concat(TPL_CATS), n = c => c === 'all' ? ALL_TEMPLATES.length : ALL_TEMPLATES.filter(t => t.cat === c).length;
-      return `<div class="lvhint">${ALL_TEMPLATES.length} template siap pakai. Setelah diterapkan semuanya tetap bisa kamu geser, ubah warna, hapus, atau tambahi. (Bisa di-undo.)</div>
+      return `${wrapCard()}<div class="lvhint">${ALL_TEMPLATES.length} template siap pakai. Setelah diterapkan semuanya tetap bisa kamu geser, ubah warna, hapus, atau tambahi. (Bisa di-undo.)</div>
 <input type="text" class="lvin" data-t="tplq" data-k="q" placeholder="Cari template… (mis. neon, anime, hitam)" value="${esc(S.tplQ || '')}">
 <div class="chips lvtcats">${cats.map(c => `<div class="chip ${(S.tplCat || 'all') === c[0] ? 'on' : ''}" data-act="tplcat" data-v="${c[0]}">${c[1]} <small>${n(c[0])}</small></div>`).join('')}</div>
 <div class="lvtpl" id="lvTplGrid">${tplCards()}</div>`;
@@ -304,6 +311,33 @@ ${t === 'poly' ? `<div class="lvhint">Ketuk papan untuk menaruh titik (${S.poly.
     el.lvBody.querySelectorAll('canvas[data-id]').forEach(cv => { const e = EL[cv.dataset.id]; if (!e) return; try { const g = cv.getContext('2d'), L = C.layerFromElement({ seq: 0 }, e.id, 'L', {}); const pw = cv.width - 10, ph = cv.height - 10, s = Math.min(pw, ph * e.asp), k = 100; L.s = s / k; L.x = 0; L.y = 0; if (!e.c) { L.c1 = '#ff3b30'; L.c2 = '#f4f4f4'; L.c3 = '#ffc83c'; } g.clearRect(0, 0, cv.width, cv.height); C.drawLayerTarget(g, L, { plane: 'L', x: cv.width / 2 / k, y: cv.height / 2 / k, rot: 0, skx: 0, refl: null }, { x: 0, y: 0, w: cv.width, h: cv.height }, k, {}); } catch (err) { } });
   }
 
+
+  // ---------- LIVERY SENDIRI (gambar UV penuh) — @Zakhwaz ----------
+  function wrapCard() {
+    const m = W.getWrap(S.carId), vis = ctx.getPvVis(); let tg = []; try { tg = vis ? W.listTargets(vis) : []; } catch (e) { } const t = m ? Math.min(m.t | 0, Math.max(0, tg.length - 1)) : 0;
+    const st = m ? `<div class="lvhint"><b>${esc(m.name)}</b> · ${m.w}×${m.h}px · ${m.on ? 'AKTIF di mobil ini' : 'dimatikan'}${S.wrapWarn ? '<br>⚠ ' + esc(S.wrapWarn) : ''}</div>` : '';
+    const tgt = m && tg.length > 1 ? `<div class="lbl">Bagian tekstur yang diganti</div><div class="chips">${tg.map(x => `<div class="chip ${x.i === t ? 'on' : ''}" data-act="wrapt" data-v="${x.i}">${x.i === 0 ? 'Utama' : 'Bagian ' + (x.i + 1)} <small>${x.w}×${x.h}</small></div>`).join('')}</div><div class="lvhint">Kalau hasilnya acak-acakan, coba pindah ke bagian lain.</div>` : '';
+    return `<div class="lbl">Livery sendiri (gambar UV penuh)</div>
+<div class="lvhint">Unggah gambar livery lengkap untuk mobil ini (PNG/JPG/WebP, seperti tekstur UV dari komunitas). Otomatis menutupi seluruh bodi. Stiker, teks, dan pena dari tab lain tetap bisa ditumpuk di atasnya.</div>
+<div class="chips"><div class="chip on" data-act="wrapup">⬆ Unggah livery</div>${m ? `<div class="chip" data-act="wraptog">${m.on ? 'Matikan' : 'Aktifkan'}</div><div class="chip" data-act="wraprm">Hapus</div>` : ''}</div>${st}${tgt}
+<div class="chips"><div class="chip" data-act="wrapdl" data-v="uv">⬇ Template garis UV</div><div class="chip" data-act="wrapdl" data-v="tex">⬇ Tekstur asli</div></div>
+<div class="lvhint">Gambar harus mengikuti tata letak UV model mobil ini (bukan sembarang foto mobil). Ambil template di atas, lukis/ganti desainnya (Photopea, Canva, atau AI gambar), lalu unggah. Livery dari komunitas hanya cocok kalau dibuat untuk model yang sama. Hasil AI sering menggeser posisi bagian, jadi paling aman mengedit "Tekstur asli".</div>`;
+  }
+  async function onWrapFile(f) {
+    if (!S) return; const id = S.carId;
+    try { say('Memproses livery…', 4000); const m = await W.setWrapFromFile(id, f); S.wrapWarn = m.scaled ? 'Gambar diperkecil otomatis ke ' + m.w + '×' + m.h + ' agar HP tidak kehabisan memori.' : ''; await refreshWrap(); say('Livery terpasang ✓', 2200); }
+    catch (e) { say(String(e && e.message || e), 4200); }
+  }
+  async function refreshWrap() { // bangun ulang pratinjau (setPreview memasang livery unggahan), lalu sinkronkan studio
+    ctx.rebuildPreview(); apply3D(); const v = ctx.getPvVis(), r = v ? await W.attachWrap(v, S.carId) : null;
+    if (r && r.ok && r.mismatch) S.wrapWarn = (S.wrapWarn ? S.wrapWarn + ' ' : '') + 'Rasio gambar berbeda dari tekstur asli, hasil bisa melar.'; else if (r && !r.ok && r.why) say(r.why, 3500);
+    if (S.tab === 'tpl') renderTab();
+  }
+  async function wrapDownload(kind) {
+    try { const v = ctx.getPvVis(); if (!v) throw new Error('Pratinjau belum siap'); const m = W.getWrap(S.carId); say('Membuat gambar…', 4000); const b = await W.exportTemplate(v, m ? m.t : 0, kind); W.download(b, (kind === 'uv' ? 'template-uv-' : 'tekstur-asli-') + S.carId + '.png'); say('Gambar diunduh', 2000); }
+    catch (e) { say(String(e && e.message || e), 4000); }
+  }
+
   // ---------- aksi ----------
   function addLayer(l) { if (!l) return; if (S.L.layers.length >= C.MAX_LAYERS) { say('Maksimum ' + C.MAX_LAYERS + ' lapisan'); return; } push(); S.L.layers.push(l); S.sel = l.id; commit(); renderTab(); }
   function onBodyClick(e) {
@@ -316,6 +350,11 @@ ${t === 'poly' ? `<div class="lvhint">Ketuk papan untuk menaruh titik (${S.poly.
       case 'plane': S.plane = d.v; renderPlanes(); if (S.mode === 'board') { fitView(); drawBoard(); } else snapCam(S.plane); renderTab(); break;
       case 'cat': S.cat = d.v; renderTab(); break;
       case 'tplcat': S.tplCat = d.v; renderTab(); break;
+      case 'wrapup': { const f = $('lvWrapFile'); if (f) { f.value = ''; f.click(); } break; }
+      case 'wraptog': { const m = W.getWrap(S.carId); if (m) { W.setOn(S.carId, !m.on); S.wrapWarn = ''; refreshWrap(); } break; }
+      case 'wraprm': { if (W.getWrap(S.carId)) { W.removeWrap(S.carId).then(() => { S.wrapWarn = ''; refreshWrap(); say('Livery unggahan dihapus', 1800); }); } break; }
+      case 'wrapt': { W.setTarget(S.carId, +d.v || 0); S.wrapWarn = ''; refreshWrap(); break; }
+      case 'wrapdl': wrapDownload(d.v === 'tex' ? 'tex' : 'uv'); break;
       case 'pickfile': { const f = $('lvFile'); if (f) { f.value = ''; f.click(); } break; }
       case 'addimg': { if (!C.imageReady(d.id)) { say('Foto masih dimuat, coba lagi'); break; } addPhotoLayer(d.id, C.imageAspect(d.id)); break; }
       case 'delimg': { if (imgUsed(d.id)) { say('Dipakai di livery — hapus lapisannya dulu', 2600); break; } delete imgs[d.id]; C.dropImage(d.id); persistImgs(); renderTab(); break; }
