@@ -285,8 +285,12 @@ export function initMultiplayer(ctx) {
   function buildField() {
     const humans = S.players.slice(); const bots = [];
     const total = S.set.fill ? Math.min(MAX_GRID, Math.max(S.set.fill, humans.length)) : humans.length, nb = Math.max(0, total - humans.length);
-    const usedC = new Set(humans.map(h => h.car)), carPool = shuffle(CARS.map(c => c.id).filter(id => !usedC.has(id))), drvPool = shuffle(DRIVER_IDS.filter(d => !humans.some(h => h.drv === d))), profs = shuffle(DRIVERS.map((_, i) => i));
-    for (let i = 0; i < nb; i++) bots.push({ bot: true, owner: 0, name: DRIVERS[profs[i % profs.length]].name, car: carPool[i % carPool.length] || CARS[0].id, drv: drvPool[i % drvPool.length] || DRIVER_IDS[0], prof: profs[i % profs.length] });
+    // bot hanya memakai beberapa model mobil & driver berbeda (dibagi rata): loading jauh lebih cepat dan hemat memori HP.
+    // Prioritas: model yang memang sudah dipilih pemain (sudah dimuat), sisanya acak.
+    const MAXB_CAR = 3, MAXB_DRV = 3, hCars = shuffle([...new Set(humans.map(h => h.car))]), hDrvs = shuffle([...new Set(humans.map(h => h.drv))]);
+    const carPool = [...hCars.slice(0, MAXB_CAR), ...shuffle(CARS.map(c => c.id).filter(id => !hCars.includes(id)))].slice(0, MAXB_CAR);
+    const drvPool = [...hDrvs.slice(0, MAXB_DRV), ...shuffle(DRIVER_IDS.filter(d => !hDrvs.includes(d)))].slice(0, MAXB_DRV), profs = shuffle(DRIVERS.map((_, i) => i));
+    for (let i = 0; i < nb; i++) bots.push({ bot: true, owner: 0, name: DRIVERS[profs[i % profs.length]].name, car: carPool[i % carPool.length] || CARS[0].id, drv: drvPool[(i + (i / carPool.length | 0)) % drvPool.length] || DRIVER_IDS[0], prof: profs[i % profs.length] });
     const all = shuffle([...humans.map(h => ({ bot: false, owner: h.i, name: h.name, car: h.car, drv: h.drv, prof: (h.i * 3 + 1) % DRIVERS.length })), ...bots]);
     return all.map((f, slot) => ({ slot, owner: f.owner, bot: f.bot, name: f.name, carId: f.car, drvId: f.drv, prof: f.prof }));
   }
@@ -302,7 +306,7 @@ export function initMultiplayer(ctx) {
     const set = cleanSet(m.set, S.set); S.set = set; S.field = f.map((x, i) => ({ slot: i, owner: x.owner | 0, bot: !!x.bot, name: cleanName(x.name) || 'Pembalap', carId: validCar(x.carId) ? x.carId : CARS[0].id, drvId: validDrv(x.drvId) ? x.drvId : DRIVER_IDS[0], prof: Math.abs(x.prof | 0) % DRIVERS.length }));
     if (!S.host) S.phase = 'loading'; S.ghosts.clear(); S.clocks.clear(); S.ready = new Set(); S.finishedMe = false; S.res = null; S.resSent = false; S.pendingGo = null; S.race0 = false;
     const slot = mySlot(); if (slot < 0) { toast('Kamu tidak ada di grid', 2); leave(true); return; }
-    me.car = S.field[slot].carId; me.drv = S.field[slot].drvId; ov.classList.remove('on');
+    me.car = S.field[slot].carId; me.drv = S.field[slot].drvId; ov.classList.remove('on'); root.classList.remove('on'); /* tutup lobby: layar loading tidak lagi tertutup */ ctx.loadUI(true, 'Menyiapkan balapan multiplayer…', 0);
     holdCfg(set, me.drv); S.t0 = performance.now(); S.cfgDrv = me.drv;
     const field = S.field.map((f, i) => i === slot ? { id: 'player', name: me.name } : { id: 'mp' + i, name: f.name, carId: f.carId, drvId: f.drvId, prof: DRIVERS[f.prof], perf: ctx.perfFor(f.carId, set.track), remote: S.host ? !f.bot : true });
     // host menjalankan bot sendiri; semua mobil lain (pemain lain, dan bot bagi klien) dikendalikan data jaringan
