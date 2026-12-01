@@ -19,6 +19,7 @@ import { CARS, PACKS, inPack, isSpecial, loadModel, unloadModel, ready, makeVisu
 import { createLiveryStudio, liveryForCar, attachWrapTo } from './livery-ui.js?v=100'; // v99: livery sendiri (UV penuh) oleh @Zakhwaz
 import { padRead } from './gamepad.js?v=116'; import { createGarage } from './garage.js?v=98'; // v35: garasi per tim // v34: Livery Studio
 import { createChars, CHAR_INFO } from './charselect.js?v=113';
+import * as PC from './podiumchars.js?v=1';   // v125: karakter beranimasi di podium
 import { initCareer } from './career/ui.js';
 import * as sfx from './career/sfx.js';
 import * as fxs from './fxsound.js?v=86'; import { createRadio } from './radio.js?v=86'; import { updateAwareness } from './awareness.js?v=79'; // v29
@@ -326,9 +327,26 @@ async function startRace(tt, o = {}) {
 let bt = { t: 0, prev: null, ov: {}, pb: {} };
 function trackBattles(dt) { if (!race || race.state !== 'racing' || race.player.finished) return; bt.t -= dt; if (bt.t > 0) return; bt.t = 0.25; const me = race.player, o = race.order(), idxOf = new Map(o.map((e, i) => [e, i])), cur = {};
   for (const e of race.entries) { if (e === me || e.out) continue; cur[e.id] = idxOf.get(e) < idxOf.get(me); if (bt.prev && bt.prev[e.id] !== undefined && bt.prev[e.id] !== cur[e.id] && Math.abs(race.prog(e) - race.prog(me)) * T.ds < 120) { if (bt.prev[e.id]) bt.ov[e.id] = (bt.ov[e.id] || 0) + 1; else bt.pb[e.id] = (bt.pb[e.id] || 0) + 1; } } bt.prev = cur; }
-function onRaceEnd() { if (finishing) return; finishing = true; if (!session || session.kind !== 'race') { finishRace(); return; } mode = 'settle'; settleSkip = false; camMode = 2; $('settle').classList.remove('hide'); $('settleT').textContent = 'Menunggu pembalap lain finis…'; }
+// ---------- v125: podium akhir balapan (balapan cepat / akhir pekan). Karier punya podium sendiri lewat career/ui.js ----------
+let podBar = null, podHid = [], podTO = 0;
+function startPodium() {
+  try {
+    if (cfg.podium === false || !race || (MP && MP.active) || session) return false;
+    const o3 = race.order().filter(e => e.finished).slice(0, 3); if (o3.length < 3) return false;
+    const top3 = o3.map(e => ({ id: e.isPlayer ? 'player' : e.name, teamId: null, name: e.name, drv: e.isPlayer ? cfg.driver : e.drvId, team: { car: e.carId || pcar(), c1: e.col || '#ffb21a', c2: '#ffffff' } }));
+    podHid = []; for (const e of race.entries) { const r = e.isPlayer ? null : e.vis && e.vis.cur && e.vis.cur.root; if (r && r.visible) { r.visible = false; podHid.push(r); } }   // lawan disembunyikan; mobil pemain disembunyikan oleh stage()
+    mode = 'menu'; camMode = 4; $('hud').classList.add('hide'); $('touch').classList.add('hide'); $('settle').classList.add('hide');
+    pod.t = 0; stage('podium', { c1: top3[0].team.c1, c2: top3[0].team.c2, top3 }); try { sfx.jingle('podium'); } catch (e) { }
+    if (!podBar) { podBar = document.createElement('div'); podBar.style.cssText = 'position:fixed;left:50%;transform:translateX(-50%);bottom:calc(14px + env(safe-area-inset-bottom,0px));z-index:70;display:flex;flex-direction:column;align-items:center;gap:8px;font:700 13px system-ui,sans-serif;color:#f3f5f7;text-shadow:0 1px 4px #000;text-align:center'; document.body.appendChild(podBar); }
+    podBar.innerHTML = '<div style="letter-spacing:.2em;font-size:11px;color:#ff6a5f">PODIUM</div><div>' + top3.map((d, i) => (i + 1) + '. ' + String(d.name).replace(/[<>&]/g, '')).join(' &nbsp;·&nbsp; ') + '</div><div id="podGo" style="padding:11px 26px;background:#e10600;color:#fff;border-radius:6px;font-weight:800;letter-spacing:.08em;cursor:pointer">LANJUT ▶</div>';
+    podBar.style.display = 'flex'; $('podGo').onclick = endPodium; clearTimeout(podTO); podTO = setTimeout(() => { if (mode === 'menu' && stageKind === 'podium') endPodium(); }, 16000);
+    return true;
+  } catch (e) { console.warn('podium gagal:', e); try { endPodium(true); } catch (x) { } return false; }
+}
+function endPodium(silent) { clearTimeout(podTO); if (podBar) podBar.style.display = 'none'; stage(null); for (const r of podHid) r.visible = true; podHid = []; mode = 'results'; if (!silent) scr('results'); }
+function onRaceEnd() { if (finishing) return; finishing = true; if (!session && cfg.podium !== false && race.entries.length >= 3 && !(MP && MP.active)) { /* v125: tunggu lawan finis dulu supaya podium benar */ } else if (!session || session.kind !== 'race') { finishRace(); return; } mode = 'settle'; settleSkip = false; camMode = 2; $('settle').classList.remove('hide'); $('settleT').textContent = 'Menunggu pembalap lain finis…'; }
 function settleTick() { race.settling = true; if (race.state === 'finished') race.state = 'racing'; const budget = settleSkip ? 70 : 14, t0 = performance.now(); let n = 0; while (n < 3000 && performance.now() - t0 < budget && !isSettled(race)) { race.step(RH, { thr: 0, brk: 1, drs: false, up: false, down: false }); n++; }
-  const done = race.entries.filter(e => e.finished || e.out).length; $('settleT').textContent = `Menunggu pembalap lain finis… ${done}/${race.entries.length}`; if (isSettled(race)) endSettle(); }
+  const done = race.entries.filter(e => e.finished || e.out).length; $('settleT').textContent = `Menunggu pembalap lain finis… ${done}/${race.entries.length}`; if (isSettled(race)) { if (session) endSettle(); else finishRace(); } }
 function endSettle() { $('settle').classList.add('hide'); mode = 'results'; const raw = rawFromRace(race, session.eventId, L.best, { contacts: player.contacts, overtakes: bt.ov, passedBy: bt.pb, wet: (race.wx ? race.wx.wet : wxPhys.wet) > 0.3 }); amb && cfg.ambFx !== false && amb.onFinish(true); career.raceFinished(raw, race); }
 function onQualiEnd() { if (finishing) return; finishing = true; if (wkSess) { wkEnd(); return; } mode = 'results'; const b = L.best; career.qualiFinished({ best: b && b > 20 ? b : null }); }
 function closeSession() { mode = 'menu'; clearRace(); camMode = 4; session = null; carOverride = null; finishing = false; $('hud').classList.add('hide'); $('touch').classList.add('hide'); $('mirror').classList.add('hide'); $('settle').classList.add('hide'); }
@@ -349,7 +367,7 @@ function lapLogic() { const E = race.player, i = E.car.idx, N = T.N, lt = E.cros
   L.prevIdx = i; L.limits = E.car.wd.every(d => Math.abs(d) > (T.real ? T.lim(E.car.idx, d) : Track.HW) + 0.1); if (L.limits && E.cross >= 1 && cfg.lapInvalid !== false) L.invalid = true; } // v29: opsi pengaturan 'keluar lintasan membatalkan lap'
 function finishRace() { if (wkRace && wk) { wk.step = SESSIONS.length; try { localStorage.removeItem(WKKEY); } catch (e) { } } mode = 'results'; radio.finish(race.rank(race.player), race.entries.length); amb && cfg.ambFx !== false && amb.onFinish(race.rank(race.player) <= 3); const o = race.order(), w = o[0], N = T.N; $('resT').textContent = race.rank(race.player) === 1 ? 'Juara 1! 🏆'.replace(' 🏆', '') : 'Posisi ' + race.rank(race.player) + ' dari ' + o.length;
   $('resTab').innerHTML = '<tr><th>#</th><th>Pembalap</th><th>Waktu / selisih</th><th>Lap terbaik</th></tr>' + o.map((e, k) => { let t; if (e.finished) t = k === 0 ? fmt(e.finishT + e.pen) : '+' + ((e.finishT + e.pen) - (w.finishT + w.pen)).toFixed(3); else { const d = Math.floor((race.prog(w) - race.prog(e)) / N); t = d >= 1 ? '+' + d + ' lap' : 'masih balapan'; }
-    return `<tr class="${e.isPlayer ? 'me' : ''}"><td>${k + 1}</td><td>${e.name}${e.pen ? ' (+' + e.pen + ' dtk)' : ''}</td><td>${t}</td><td>${fmt(e.isPlayer ? L.best : e.best)}</td></tr>`; }).join(''); scr('results'); }
+    return `<tr class="${e.isPlayer ? 'me' : ''}"><td>${k + 1}</td><td>${e.name}${e.pen ? ' (+' + e.pen + ' dtk)' : ''}</td><td>${t}</td><td>${fmt(e.isPlayer ? L.best : e.best)}</td></tr>`; }).join(''); if (!startPodium()) scr('results'); }
 
 // ---------- rival visibilitas (v5: tanpa LOD) ----------
 let lodT = 0; const tv = new THREE.Vector3();
@@ -386,7 +404,7 @@ function updateCam0(dt) {
   if (v.driver) v.driver.visible = !(camMode === 0 && mode !== 'menu' && v === playerVis); // v22: kamera kokpit berada di dalam kepala driver -> sembunyikan
   if (mode === 'replay') { tf = rpFov; if (v && v.driver) v.driver.visible = true; }
   else if (mode === 'race' && lookBack && v === playerVis) { const sx = Math.sin(c.psi), cz = Math.cos(c.psi); cam.position.set(c.x + sx * 0.3, 1.2, c.z + cz * 0.3); cam.lookAt(c.x - sx * 40, 0.85, c.z - cz * 40); tf = 80; v.driver && (v.driver.visible = true); }
-  else if (mode === 'menu' && stageKind === 'podium') { pod.t += dt; const a = 0.55 * Math.sin(pod.t * 0.35), rr = 9.5 - Math.min(2, pod.t * 0.25); cam.position.set(c.x + Math.sin(a) * rr, 1.7 + Math.min(1.2, pod.t * 0.2), c.z + Math.cos(a) * rr); cam.lookAt(c.x, 1.25, c.z); tf = 44; }
+  else if (mode === 'menu' && stageKind === 'podium') { pod.t += dt; const a = 0.55 * Math.sin(pod.t * 0.35), rr = 9.5 - Math.min(2, pod.t * 0.25); cam.position.set(c.x + Math.sin(a) * rr, 1.7 + Math.min(1.2, pod.t * 0.2), c.z + Math.cos(a) * rr); cam.lookAt(c.x, 1.6, c.z); tf = 46; }
   else if (mode === 'menu' && (cur === 'garage' || cur === 'livery' || stageKind === 'hub')) { if (!gPtr.size) { gv.yaw += gv.vel * dt; gv.vel *= Math.exp(-dt * 2.4); gv.idle += dt; if (cur !== 'livery' && gv.idle > 2.5) gv.yaw += 0.35 * dt * Math.min(1, (gv.idle - 2.5) / 1.5); } const rr = Math.cos(gv.pitch) * gv.dist; orbit = gv.yaw; const ly = (cur === 'driver' ? 0.95 : 0.55) + gv.py; if (cur === 'driver') chars.update(dt); const tx = c.x + Math.cos(gv.yaw) * gv.px, tz = c.z - Math.sin(gv.yaw) * gv.px; cam.position.set(tx + Math.sin(gv.yaw) * rr, ly + Math.sin(gv.pitch) * gv.dist, tz + Math.cos(gv.yaw) * rr); cam.lookAt(tx, ly, tz); tf = cur === 'driver' ? 38 : 42; }
   else if (mode === 'menu' || camMode === 4) { orbit += dt * 0.12; const rad = 9.5, hh = 2.6; cam.position.set(c.x + Math.sin(orbit) * rad, hh, c.z + Math.cos(orbit) * rad); cam.lookAt(c.x, 0.55, c.z); tf = 48; }
   else if (camMode === 13) { if (dirLive.T !== T) dirLive.setTrack(T); tf = dirLive.update(dt, liveList(), cam); } // v33: kamera siaran otomatis
@@ -510,7 +528,7 @@ if (!$('pInv')) { const b = document.createElement('div'); b.className = 'btn'; 
 let stageKind = null, stageGrp = null, stageDisp = [], podVis = [], confetti = null; const pod = { t: 0 };
 function stage(kind, data) {
   if (stageGrp) { scene.remove(stageGrp); stageGrp.traverse(o => { if (o.geometry) o.geometry.dispose(); if (o.material) (Array.isArray(o.material) ? o.material : [o.material]).forEach(m => { if (m.map) m.map.dispose(); m.dispose(); }); }); stageGrp = null; }
-  podVis.forEach(v => scene.remove(v.root)); podVis = []; confetti = null; stageKind = kind; if (pvVis) pvVis.root.visible = kind !== 'podium'; if (!kind) return;
+  PC.clear(); podVis.forEach(v => scene.remove(v.root)); podVis = []; confetti = null; stageKind = kind; if (pvVis) pvVis.root.visible = kind !== 'podium'; if (!kind) return;
   const c1 = new THREE.Color(data.c1 || '#ffb21a'), c2 = new THREE.Color(data.c2 || '#ffffff'), g = new THREE.Group(); g.position.set(pvCar.x, 0, pvCar.z); const dark = new THREE.MeshStandardMaterial({ color: 0x0d1015, roughness: .9 });
   const floor = new THREE.Mesh(new THREE.CircleGeometry(15, 48).rotateX(-Math.PI / 2), new THREE.MeshStandardMaterial({ color: 0x15191f, metalness: .85, roughness: .22 })); floor.position.y = 0.03; floor.receiveShadow = true; g.add(floor);
   g.add(new THREE.Mesh(new THREE.RingGeometry(kind === 'hub' || kind === 'team' ? 5.5 : 6.8, kind === 'hub' || kind === 'team' ? 5.65 : 6.95, 64).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: c1 }))); g.children[1].position.y = 0.05;
@@ -537,14 +555,17 @@ function stage(kind, data) {
     const heights = [.95, .68, .46], xs = [0, -2.5, 2.5];
     data.top3.forEach((d, i) => { const b = new THREE.Mesh(new THREE.BoxGeometry(2.2, heights[i], 2), new THREE.MeshStandardMaterial({ color: i === 0 ? 0xd9b24a : i === 1 ? 0xb8c0c8 : 0xb07a46, metalness: .5, roughness: .4 })); b.position.set(xs[i], heights[i] / 2, 0); b.castShadow = b.receiveShadow = true; g.add(b);
       const cv = document.createElement('canvas'); cv.width = cv.height = 128; const x = cv.getContext('2d'); x.fillStyle = '#10151a'; x.fillRect(0, 0, 128, 128); x.fillStyle = '#fff'; x.font = 'bold 90px sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(String(i + 1), 64, 70); const pl = new THREE.Mesh(new THREE.PlaneGeometry(1.1, 1.1), new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(cv) })); pl.position.set(xs[i], heights[i] * .5, 1.01); g.add(pl);
-      const gold = new THREE.MeshStandardMaterial({ color: i === 0 ? 0xffd34d : i === 1 ? 0xdfe5ea : 0xcd8b4e, metalness: 1, roughness: .25 }), cup = new THREE.Mesh(new THREE.CylinderGeometry(.22, .1, .38, 14), gold); cup.position.set(xs[i], heights[i] + .45, .3); const stem = new THREE.Mesh(new THREE.CylinderGeometry(.04, .04, .22, 8), gold); stem.position.set(xs[i], heights[i] + .15, .3); g.add(cup, stem);
+      const gold = new THREE.MeshStandardMaterial({ color: i === 0 ? 0xffd34d : i === 1 ? 0xdfe5ea : 0xcd8b4e, metalness: 1, roughness: .25 }), cup = new THREE.Mesh(new THREE.CylinderGeometry(.22, .1, .38, 14), gold); cup.position.set(xs[i] + .72, heights[i] + .45, .3); const stem = new THREE.Mesh(new THREE.CylinderGeometry(.04, .04, .22, 8), gold); stem.position.set(xs[i] + .72, heights[i] + .15, .3); g.add(cup, stem);
       const tm = d.team, src = ready.get(tm.car); let v; try { v = src && i === 0 ? makeVisual(src, { clone: true, driver: DRIVER_IDS[Math.floor(Math.random() * DRIVER_IDS.length)] }) : makeProxy(0, 0, tm.c1); } catch (e) { v = makeProxy(0, 0, tm.c1); } const fake = { x: pvCar.x + [0, -4.2, 4.2][i], z: pvCar.z - 4.6, psi: 0, hz: 0, th: 0, ph: 0, w: [0, 0, 0, 0], cmp: [0, 0, 0, 0], delta: 0 }; v.update(fake, 0); v.fake = fake; v.mood = i === 0 ? 1 : 0; scene.add(v.root); podVis.push(v); });
+    { const used = new Set(data.top3.map(d => d.drv || (d.id === 'player' ? cfg.driver : null)).filter(Boolean)), pool = DRIVER_IDS.filter(k => CHAR_INFO[k] && !used.has(k)); // v125: pemain pakai karakter pilihannya, lawan acak tanpa kembar
+      const ids = data.top3.map(d => { let id = d.drv || (d.id === 'player' ? cfg.driver : null); if (!id || !CHAR_INFO[id]) { id = pool.length ? pool.splice(Math.floor(Math.random() * pool.length), 1)[0] : null; } return id; }).map(id => id && CHAR_INFO[id] ? id : null);
+      PC.attach(scene, g.position, xs, heights, ids.map(id => id || cfg.driver)); }
     const N = 150, inst = new THREE.InstancedMesh(new THREE.BoxGeometry(.5, 1, .35), new THREE.MeshBasicMaterial({ color: 0xffffff }), N), m4 = new THREE.Matrix4(), col = new THREE.Color();
     for (let i = 0; i < N; i++) { const a = (i / N) * TAU, r = 12.2 + (i % 3) * 0.8; m4.setPosition(Math.sin(a) * r, 0.7 + (i % 3) * 0.35, Math.cos(a) * r); inst.setMatrixAt(i, m4); inst.setColorAt(i, col.setHSL((i * 0.37) % 1, .55, .45)); } g.add(inst);
     const M = 220, pos = new Float32Array(M * 3), cols = new Float32Array(M * 3), vel = new Float32Array(M); for (let i = 0; i < M; i++) { pos[i * 3] = (Math.random() - .5) * 9; pos[i * 3 + 1] = Math.random() * 7; pos[i * 3 + 2] = (Math.random() - .5) * 6; col.setHSL(Math.random(), .9, .55); cols.set([col.r, col.g, col.b], i * 3); vel[i] = 1 + Math.random() * 1.4; }
     const pg = new THREE.BufferGeometry(); pg.setAttribute('position', new THREE.BufferAttribute(pos, 3)); pg.setAttribute('color', new THREE.BufferAttribute(cols, 3)); const pts = new THREE.Points(pg, new THREE.PointsMaterial({ size: .14, vertexColors: true })); pts.frustumCulled = false; g.add(pts); confetti = { pos, vel, pg, M }; pod.t = 0; }
   scene.add(g); stageGrp = g; }
-function stageUpdate(dt) { if (stageKind === 'team' && stageGrp && stageGrp.userData.bk) stageGrp.userData.bk.rotation.y = gv.yaw + Math.PI; for (const v of podVis) if (v.fake && v.mood) v.update(v.fake, dt); if (!confetti) return; const { pos, vel, M } = confetti; for (let i = 0; i < M; i++) { pos[i * 3 + 1] -= vel[i] * dt; pos[i * 3] += Math.sin(tClock * 2 + i) * dt * .4; if (pos[i * 3 + 1] < 0.05) pos[i * 3 + 1] = 7.5; } confetti.pg.attributes.position.needsUpdate = true; }
+function stageUpdate(dt) { PC.update(dt); if (stageKind === 'team' && stageGrp && stageGrp.userData.bk) stageGrp.userData.bk.rotation.y = gv.yaw + Math.PI; for (const v of podVis) if (v.fake && v.mood) v.update(v.fake, dt); if (!confetti) return; const { pos, vel, M } = confetti; for (let i = 0; i < M; i++) { pos[i * 3 + 1] -= vel[i] * dt; pos[i * 3] += Math.sin(tClock * 2 + i) * dt * .4; if (pos[i * 3 + 1] < 0.05) pos[i * 3 + 1] = 7.5; } confetti.pg.attributes.position.needsUpdate = true; }
 
 // ---------- main loop ----------
 let last = performance.now(), acc = 0, tClock = 0, lowT = 0;
