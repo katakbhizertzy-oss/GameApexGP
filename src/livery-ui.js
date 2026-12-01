@@ -5,7 +5,7 @@ import { ELEMENTS, CATS, EL } from './livery-lib.js?v=94';
 import { ALL_TEMPLATES, TPL_CATS, SIL_L, buildTemplate } from './livery-tpl.js?v=94';
 import { rasterBlueprint, tintBlueprint } from './livery-bp.js?v=94';
 import { collectMeshes } from './livery3d.js?v=94';
-import * as W from './livery-wrap.js?v=1'; // livery sendiri (gambar UV penuh) — @Zakhwaz
+import * as W from './livery-wrap.js?v=2'; // livery sendiri (gambar UV penuh) — @Zakhwaz
 
 const KEY = 'apex-livery34';
 let store = { cars: {}, slots: {} }; try { const s = JSON.parse(localStorage.getItem(KEY) || '{}'); if (s && s.cars) store = { cars: s.cars || {}, slots: s.slots || {} }; } catch (e) { }
@@ -319,7 +319,7 @@ ${t === 'poly' ? `<div class="lvhint">Ketuk papan untuk menaruh titik (${S.poly.
     const tgt = m && tg.length > 1 ? `<div class="lbl">Bagian tekstur yang diganti</div><div class="chips">${tg.map(x => `<div class="chip ${x.i === t ? 'on' : ''}" data-act="wrapt" data-v="${x.i}">${x.i === 0 ? 'Utama' : 'Bagian ' + (x.i + 1)} <small>${x.w}×${x.h}</small></div>`).join('')}</div><div class="lvhint">Kalau hasilnya acak-acakan, coba pindah ke bagian lain.</div>` : '';
     return `<div class="lbl">Livery sendiri (gambar UV penuh)</div>
 <div class="lvhint">Unggah gambar livery lengkap untuk mobil ini (PNG/JPG/WebP, seperti tekstur UV dari komunitas). Otomatis menutupi seluruh bodi. Stiker, teks, dan pena dari tab lain tetap bisa ditumpuk di atasnya.</div>
-<div class="chips"><div class="chip on" data-act="wrapup">⬆ Unggah livery</div>${m ? `<div class="chip" data-act="wraptog">${m.on ? 'Matikan' : 'Aktifkan'}</div><div class="chip" data-act="wraprm">Hapus</div>` : ''}</div>${st}${tgt}
+<div class="chips"><div class="chip on" data-act="wrapup">⬆ Unggah livery</div>${m ? `<div class="chip" data-act="wraptog">${m.on ? 'Matikan' : 'Aktifkan'}</div><div class="chip" data-act="wraprm">Hapus</div><div class="chip" data-act="wrapflip">↔ Balik panel${W.getFlips(S.carId).length ? ' (' + W.getFlips(S.carId).length + ')' : ''}</div>` : ''}</div>${st}${tgt}
 <div class="chips"><div class="chip" data-act="wrapdl" data-v="uv">⬇ Template garis UV</div><div class="chip" data-act="wrapdl" data-v="tex">⬇ Tekstur asli</div></div>
 <div class="lvhint">Gambar harus mengikuti tata letak UV model mobil ini (bukan sembarang foto mobil). Ambil template di atas, lukis/ganti desainnya (Photopea, Canva, atau AI gambar), lalu unggah. Livery dari komunitas hanya cocok kalau dibuat untuk model yang sama. Hasil AI sering menggeser posisi bagian, jadi paling aman mengedit "Tekstur asli".</div>`;
   }
@@ -332,6 +332,41 @@ ${t === 'poly' ? `<div class="lvhint">Ketuk papan untuk menaruh titik (${S.poly.
     ctx.rebuildPreview(); apply3D(); const v = ctx.getPvVis(), r = v ? await W.attachWrap(v, S.carId) : null;
     if (r && r.ok && r.mismatch) S.wrapWarn = (S.wrapWarn ? S.wrapWarn + ' ' : '') + 'Rasio gambar berbeda dari tekstur asli, hasil bisa melar.'; else if (r && !r.ok && r.why) say(r.why, 3500);
     if (S.tab === 'tpl') renderTab();
+  }
+  // v124: editor "Balik panel" — pilih kotak di gambar livery lalu cerminkan (tulisan terbalik di sisi yang UV-nya tercermin)
+  async function openFlip() {
+    const id = S.carId, m = W.getWrap(id); if (!m) { say('Unggah livery dulu', 2000); return; }
+    let base = await W.previewCanvas(id); if (!base) { say('Gambar livery tidak ditemukan (unggah ulang)', 3000); return; }
+    let changed = false, sel = null, showUV = false, uvC = null;
+    const ov = document.createElement('div'); ov.style.cssText = 'position:fixed;inset:0;z-index:99999;background:rgba(5,6,8,.97);display:flex;flex-direction:column;align-items:center;gap:6px;padding:8px;box-sizing:border-box;color:#f3f5f7;font:600 13px system-ui,sans-serif;touch-action:none;user-select:none';
+    const hint = document.createElement('div'); hint.style.cssText = 'text-align:center;line-height:1.35;max-width:96vw'; ov.appendChild(hint);
+    const stage = document.createElement('div'); stage.style.cssText = 'position:relative;flex:1 1 auto;min-height:0;display:flex;align-items:center;justify-content:center;width:100%'; ov.appendChild(stage);
+    const box = document.createElement('div'); box.style.cssText = 'position:relative'; stage.appendChild(box);
+    const cv = document.createElement('canvas'), top = document.createElement('canvas'); for (const c of [cv, top]) c.style.cssText = 'position:absolute;left:0;top:0;width:100%;height:100%'; top.style.touchAction = 'none'; cv.style.background = '#111 repeating-conic-gradient(#1b1f24 0 25%,#14171b 0 50%) 0 0/16px 16px'; box.append(cv, top);
+    const bar = document.createElement('div'); bar.style.cssText = 'display:flex;flex-wrap:wrap;gap:6px;justify-content:center'; ov.appendChild(bar);
+    const mk = (t, f, hi) => { const b = document.createElement('div'); b.textContent = t; b.style.cssText = 'padding:9px 13px;background:' + (hi ? '#ee2a1f' : '#232830') + ';color:#fff;border-radius:6px;font-weight:700;cursor:pointer'; b.addEventListener('click', f); bar.appendChild(b); return b; };
+    let DW = 0, DH = 0;
+    const fit = () => { const r = base.width / base.height, aw = innerWidth - 16, ah = innerHeight - 140; DW = Math.min(aw, ah * r); DH = DW / r; if (DW < 50) { DW = 50; DH = 50 / r; } box.style.width = DW + 'px'; box.style.height = DH + 'px'; const k = Math.min(devicePixelRatio || 1, 2); cv.width = top.width = Math.round(DW * k); cv.height = top.height = Math.round(DH * k); uvC = null; };
+    const text = () => { const n = W.getFlips(id).length; hint.innerHTML = 'Geser jari di gambar untuk memilih <b>satu panel</b> (kotak merah), lalu tekan balik.<br><span style="color:#8c96a1">Tulisan mendatar → ↔ · tulisan tegak/vertikal → ↕ · sekarang ' + n + ' panel dibalik</span>'; };
+    const draw = () => {
+      const g = cv.getContext('2d'); g.clearRect(0, 0, cv.width, cv.height); g.drawImage(base, 0, 0, cv.width, cv.height);
+      const t = top.getContext('2d'); t.clearRect(0, 0, top.width, top.height);
+      if (showUV) { if (!uvC) { try { uvC = W.uvLines(ctx.getPvVis(), m.t | 0, top.width, top.height); } catch (e) { uvC = null; } } if (uvC) t.drawImage(uvC, 0, 0); }
+      if (sel) { const x = sel.x * top.width, y = sel.y * top.height, w = sel.w * top.width, h = sel.h * top.height; t.fillStyle = 'rgba(238,42,31,.28)'; t.fillRect(x, y, w, h); t.strokeStyle = '#ff3b30'; t.lineWidth = 2; t.strokeRect(x, y, w, h); }
+      text();
+    };
+    let p0 = null; const pt = e => { const r = top.getBoundingClientRect(); return [Math.max(0, Math.min(1, (e.clientX - r.left) / r.width)), Math.max(0, Math.min(1, (e.clientY - r.top) / r.height))]; };
+    top.addEventListener('pointerdown', e => { e.preventDefault(); try { top.setPointerCapture(e.pointerId); } catch (x) { } p0 = pt(e); sel = null; draw(); });
+    top.addEventListener('pointermove', e => { if (!p0) return; const p = pt(e); sel = { x: Math.min(p0[0], p[0]), y: Math.min(p0[1], p[1]), w: Math.abs(p[0] - p0[0]), h: Math.abs(p[1] - p0[1]) }; draw(); });
+    const up = () => { p0 = null; if (sel && (sel.w < 0.01 || sel.h < 0.01)) { sel = null; draw(); } }; top.addEventListener('pointerup', up); top.addEventListener('pointercancel', up);
+    const doFlip = async ax => { if (!sel) { say('Pilih dulu satu panel di gambar', 2200); return; } W.addFlip(id, [sel.x, sel.y, sel.w, sel.h], ax); changed = true; sel = null; base = await W.previewCanvas(id) || base; draw(); };
+    mk('↔ Balik kiri-kanan', () => doFlip('h'), true); mk('↕ Balik atas-bawah', () => doFlip('v'), true);
+    mk('↶ Urungkan', async () => { W.undoFlip(id); changed = true; base = await W.previewCanvas(id) || base; draw(); });
+    mk('Reset', async () => { W.clearFlips(id); changed = true; sel = null; base = await W.previewCanvas(id) || base; draw(); });
+    const uvb = mk('Garis UV: mati', () => { showUV = !showUV; uvb.textContent = 'Garis UV: ' + (showUV ? 'nyala' : 'mati'); draw(); });
+    mk('Selesai ✓', () => { removeEventListener('resize', onR); ov.remove(); if (changed) { S.wrapWarn = ''; refreshWrap(); say('Panel dibalik ✓', 1800); } });
+    const onR = () => { fit(); draw(); }; addEventListener('resize', onR);
+    document.body.appendChild(ov); fit(); draw();
   }
   async function wrapDownload(kind) {
     try { const v = ctx.getPvVis(); if (!v) throw new Error('Pratinjau belum siap'); const m = W.getWrap(S.carId); say('Membuat gambar…', 4000); const b = await W.exportTemplate(v, m ? m.t : 0, kind); W.download(b, (kind === 'uv' ? 'template-uv-' : 'tekstur-asli-') + S.carId + '.png'); say('Gambar diunduh', 2000); }
@@ -354,7 +389,7 @@ ${t === 'poly' ? `<div class="lvhint">Ketuk papan untuk menaruh titik (${S.poly.
       case 'wraptog': { const m = W.getWrap(S.carId); if (m) { W.setOn(S.carId, !m.on); S.wrapWarn = ''; refreshWrap(); } break; }
       case 'wraprm': { if (W.getWrap(S.carId)) { W.removeWrap(S.carId).then(() => { S.wrapWarn = ''; refreshWrap(); say('Livery unggahan dihapus', 1800); }); } break; }
       case 'wrapt': { W.setTarget(S.carId, +d.v || 0); S.wrapWarn = ''; refreshWrap(); break; }
-      case 'wrapdl': wrapDownload(d.v === 'tex' ? 'tex' : 'uv'); break;
+      case 'wrapdl': wrapDownload(d.v === 'tex' ? 'tex' : 'uv'); break; case 'wrapflip': openFlip(); break;
       case 'pickfile': { const f = $('lvFile'); if (f) { f.value = ''; f.click(); } break; }
       case 'addimg': { if (!C.imageReady(d.id)) { say('Foto masih dimuat, coba lagi'); break; } addPhotoLayer(d.id, C.imageAspect(d.id)); break; }
       case 'delimg': { if (imgUsed(d.id)) { say('Dipakai di livery — hapus lapisannya dulu', 2600); break; } delete imgs[d.id]; C.dropImage(d.id); persistImgs(); renderTab(); break; }

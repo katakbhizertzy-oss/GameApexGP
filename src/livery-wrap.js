@@ -14,7 +14,9 @@ const SKIP = /^(W_|STEER)/;
 let META = {}; try { const o = JSON.parse(localStorage.getItem(LS) || '{}'); if (o && typeof o === 'object') META = o; } catch (e) { }
 const saveMeta = () => { try { localStorage.setItem(LS, JSON.stringify(META)); } catch (e) { } };
 const okId = s => typeof s === 'string' && /^wr[a-z0-9]{3,14}$/.test(s);
-for (const k of Object.keys(META)) { const m = META[k]; if (!m || !okId(m.id)) delete META[k]; }
+// v124: daftar panel yang dibalik (cermin): [x, y, lebar, tinggi, 'h'|'v'] dalam koordinat 0..1 pada gambar unggahan
+const cleanFl = a => Array.isArray(a) ? a.filter(r => Array.isArray(r) && r.length === 5 && r.slice(0, 4).every(Number.isFinite) && (r[4] === 'h' || r[4] === 'v') && r[2] > 0.002 && r[3] > 0.002).slice(0, 40).map(r => { const x = Math.max(0, Math.min(1, r[0])), y = Math.max(0, Math.min(1, r[1])); return [x, y, Math.min(1 - x, r[2]), Math.min(1 - y, r[3]), r[4]]; }) : [];
+for (const k of Object.keys(META)) { const m = META[k]; if (!m || !okId(m.id)) delete META[k]; else m.fl = cleanFl(m.fl); }
 export const getWrap = carId => META[carId] || null;
 export const activeWrap = carId => { const m = META[carId]; return m && m.on ? m : null; };
 
@@ -49,7 +51,7 @@ async function prepare(file) {
 export async function setWrapFromFile(carId, file) {
   const p = await prepare(file), id = 'wr' + Date.now().toString(36) + Math.floor(Math.random() * 36 * 36).toString(36).padStart(2, '0'), old = META[carId];
   await idbPut(id, p.blob);
-  META[carId] = { id, name: String(file.name || 'livery').replace(/\.[a-z0-9]+$/i, '').slice(0, 28), w: p.w, h: p.h, t: old ? old.t | 0 : 0, on: true, alpha: p.alpha };
+  META[carId] = { id, name: String(file.name || 'livery').replace(/\.[a-z0-9]+$/i, '').slice(0, 28), w: p.w, h: p.h, t: old ? old.t | 0 : 0, on: true, alpha: p.alpha, fl: [] };
   saveMeta(); if (old && old.id !== id) await dropBlobIfUnused(old.id); purgeCache(); return Object.assign({ scaled: p.scaled, ow: p.ow, oh: p.oh }, META[carId]);
 }
 export function setOn(carId, on) { if (META[carId]) { META[carId].on = !!on; saveMeta(); } }
@@ -64,6 +66,29 @@ async function loadCanvas(id) {
   if (CUR && CUR.id === id) return CUR.canvasP;
   purgeCache(); const p = (async () => { const blob = await idbGet(id); if (!blob) return null; const im = await decode(blob); const cv = document.createElement('canvas'); cv.width = im.width || im.naturalWidth; cv.height = im.height || im.naturalHeight; cv.getContext('2d').drawImage(im, 0, 0); if (im.close) im.close(); return cv; })();
   CUR = { id, canvasP: p, tex: new Map() }; p.then(c => { if (!c && CUR && CUR.id === id) CUR = null; }); return p;
+}
+
+// ---------- v124: balik (cermin) panel tertentu pada gambar unggahan ----------
+// Peta UV model F1 mencerminkan sebagian panel (mis. sisi kanan), jadi tulisan yang digambar normal di panel itu tampil terbalik di mobil.
+function flipCanvas(src, fl) {
+  const cv = document.createElement('canvas'); cv.width = src.width; cv.height = src.height; const g = cv.getContext('2d'); g.drawImage(src, 0, 0);
+  for (const [nx, ny, nw, nh, ax] of fl) {
+    const x = Math.floor(nx * cv.width), y = Math.floor(ny * cv.height), w = Math.min(cv.width - x, Math.ceil(nw * cv.width)), h = Math.min(cv.height - y, Math.ceil(nh * cv.height)); if (w < 1 || h < 1) continue;
+    const t = document.createElement('canvas'); t.width = w; t.height = h; t.getContext('2d').drawImage(cv, x, y, w, h, 0, 0, w, h);
+    g.save(); g.beginPath(); g.rect(x, y, w, h); g.clip(); g.clearRect(x, y, w, h);
+    if (ax === 'h') { g.translate(x + w, y); g.scale(-1, 1); } else { g.translate(x, y + h); g.scale(1, -1); }
+    g.drawImage(t, 0, 0); g.restore();
+  }
+  return cv;
+}
+export const getFlips = carId => { const m = META[carId]; return m ? cleanFl(m.fl) : []; };
+export function addFlip(carId, r, ax) { const m = META[carId]; if (!m) return false; const fl = cleanFl(m.fl); fl.push([r[0], r[1], r[2], r[3], ax === 'v' ? 'v' : 'h']); m.fl = cleanFl(fl); saveMeta(); purgeCache(); return true; }
+export function undoFlip(carId) { const m = META[carId]; if (!m) return; const fl = cleanFl(m.fl); fl.pop(); m.fl = fl; saveMeta(); purgeCache(); }
+export function clearFlips(carId) { const m = META[carId]; if (!m) return; m.fl = []; saveMeta(); purgeCache(); }
+// gambar unggahan setelah semua pembalikan (untuk pratinjau di editor)
+export async function previewCanvas(carId) {
+  const m = META[carId]; if (!m) return null; const up = await loadCanvas(m.id); if (!up) return null; const fl = cleanFl(m.fl); if (!fl.length) return up;
+  if (CUR && CUR.id === m.id) { if (!CUR.fc) CUR.fc = flipCanvas(up, fl); return CUR.fc; } return flipCanvas(up, fl);
 }
 
 // ---------- mencari tekstur bodi pada visual mobil (materi hasil klon Livery Studio: userData.lv === 1) ----------
@@ -99,7 +124,8 @@ export async function attachWrap(vis, carId) {
     const gs = groups(vis.root); if (!gs.length) return { ok: false, why: 'Tekstur bodi tidak ditemukan' };
     const g = gs[Math.min(meta.t | 0, gs.length - 1)], up = await loadCanvas(meta.id); if (!up) return { ok: false, why: 'Gambar livery hilang (unggah ulang)' };
     if (!CUR || CUR.id !== meta.id) return { ok: false };
-    let tex = CUR.tex.get(g.tex.uuid); if (!tex) { tex = makeTexture(meta.alpha ? composite(up, g.tex) : up, g.tex); CUR.tex.set(g.tex.uuid, tex); }
+    const fl = cleanFl(meta.fl); if (fl.length && !CUR.fc) CUR.fc = flipCanvas(up, fl); const srcCv = fl.length ? CUR.fc : up;
+    let tex = CUR.tex.get(g.tex.uuid); if (!tex) { tex = makeTexture(meta.alpha ? composite(srcCv, g.tex) : srcCv, g.tex); CUR.tex.set(g.tex.uuid, tex); }
     for (const m of g.mats) { if (!m.userData.lvOrigMap) m.userData.lvOrigMap = m.map; m.map = tex; m.userData.lvWrap = meta.id; }
     const o = imgSize(g.tex.image), ra = up.width / up.height, rb = o.w && o.h ? o.w / o.h : ra;
     return { ok: true, mismatch: Math.abs(ra / rb - 1) > 0.06 };
@@ -107,8 +133,8 @@ export async function attachWrap(vis, carId) {
 }
 
 // ---------- ekspor template ----------
-function drawUV(g2, W, H, meshes) {
-  g2.fillStyle = '#0b0d10'; g2.fillRect(0, 0, W, H); g2.strokeStyle = 'rgba(255,255,255,0.55)'; g2.lineWidth = Math.max(1, W / 2048); g2.lineJoin = 'round';
+function drawUV(g2, W, H, meshes, overlay) {
+  if (!overlay) { g2.fillStyle = '#0b0d10'; g2.fillRect(0, 0, W, H); } g2.strokeStyle = overlay ? 'rgba(70,210,255,0.6)' : 'rgba(255,255,255,0.55)'; g2.lineWidth = Math.max(1, W / 2048); g2.lineJoin = 'round';
   let n = 0; g2.beginPath();
   for (const o of meshes) {
     const geo = o.geometry, uv = geo.attributes && geo.attributes.uv, idx = geo.index; if (!uv) continue; const cnt = idx ? idx.count : uv.count;
@@ -120,6 +146,8 @@ function drawUV(g2, W, H, meshes) {
   }
   g2.stroke();
 }
+// garis UV transparan (untuk ditumpuk di atas gambar di editor balik-panel)
+export function uvLines(vis, t, W, H) { const gs = groups(vis && vis.root); if (!gs.length) return null; const g = gs[Math.min(t | 0, gs.length - 1)], cv = document.createElement('canvas'); cv.width = W; cv.height = H; drawUV(cv.getContext('2d'), W, H, g.meshes, true); return cv; }
 // kind: 'uv' (garis segitiga UV) | 'tex' (tekstur asli bodi). Mengembalikan Blob PNG.
 export async function exportTemplate(vis, t, kind) {
   const gs = groups(vis && vis.root); if (!gs.length) throw new Error('Mobil belum siap (buka Garasi dulu)'); const g = gs[Math.min(t | 0, gs.length - 1)], s = imgSize(g.tex.image);
