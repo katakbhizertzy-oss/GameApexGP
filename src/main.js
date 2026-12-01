@@ -34,7 +34,7 @@ addEventListener('error', e => { if (IGNORE_ERR.test(e.message || '')) return; s
 addEventListener('unhandledrejection', e => { const m = String(e.reason && e.reason.message || e.reason); if (IGNORE_ERR.test(m)) return; showErr(m); });
 
 // ---------- settings ----------
-const GF_KEYS = ['rendah', 'sedang', 'tinggi', 'ultra', 'autentik']; // v10: cfg.gfx tak dikenal (mis. dari versi lain) -> kembali ke default, bukan galat 'reading res'
+const GF_KEYS = ['hemat', 'rendah', 'sedang', 'tinggi', 'ultra', 'autentik']; // v10: cfg.gfx tak dikenal (mis. dari versi lain) -> kembali ke default, bukan galat 'reading res'
 const DEF = { driver: 'senna', car: 'sf19', track: 'apex', rec: {}, gfx: 'tinggi', boost: 'off', tod: 'bawaan', weather: 'cerah', control: 'button', sound: true, shake: 1, mirror: false, lapInvalid: true, radio: 'suara', engFx: true, fov: 75, rules: true, autoGfx: true, laps: 3, diff: 'sedang', nAI: 11, slot: 5, field: 'mix', gyroInv: false, steerSens: 1, assistLvl: 1, asCorner: true, asSpeed: true, ctlSmooth: 1, autoFs: true, ambFx: true, nightFx: true, gestFx: true, dayFx: true, setup: { bias: .58, wingF: 5, wingR: 5, arb: .55, spring: 1.0, diff: .5, compound: 'medium', pressF: 22, pressR: 21, camberF: -3, camberR: -1.8, toeF: 0.1, rideF: 32, rideR: 38, damp: 1, brakeP: 100, fd: 100, engine: 'std', fuel: 60, tcLvl: 4, absLvl: 4 }, vol: { master: .9, music: .5, eng: .8, fx: .8, ui: .8 } };
 let cfg = { ...DEF }; try { const s = JSON.parse(localStorage.getItem('apex-cfg') || '{}'); cfg = { ...DEF, ...s, setup: { ...DEF.setup, ...(s.setup || {}) }, vol: { ...DEF.vol, ...(s.vol || {}) } }; } catch (e) { }
 if (!DRIVER_IDS.includes(cfg.driver)) cfg.driver = 'senna'; if (!GF_KEYS.includes(cfg.gfx)) cfg.gfx = DEF.gfx; if (!['off', 'boost', 'maks'].includes(cfg.boost)) cfg.boost = 'off'; if (!['bawaan', 'pagi', 'siang', 'sore', 'malam', 'acak'].includes(cfg.tod)) cfg.tod = 'bawaan'; if (!['cerah', 'panas', 'hujan', 'badai', 'dinamis', 'acak'].includes(cfg.weather)) cfg.weather = 'cerah';
@@ -42,8 +42,8 @@ let dynS = 1, wkSess = null, wkRace = false, wk = null; // v30
 let envNow = resolveEnv(cfg.tod, cfg.weather, null), themeId = 'apex'; // v10: waktu & cuaca yang sedang aktif (hasil 'acak' sudah dipilih)
 const save = () => { try { localStorage.setItem('apex-cfg', JSON.stringify(cfg)); } catch (e) { } };
 // v8 FPS Boost (menu utama): 'off' | 'boost' (optimasi tak terlihat) | 'maks' (+ sedikit kompromi visual). Resolusi TIDAK diturunkan.
-const BOOST = () => cfg.boost === 'boost' || cfg.boost === 'maks', MAKS = () => cfg.boost === 'maks', wantMS = () => (GF[cfg.gfx].aaa && !BOOST()) ? Math.min(8, R.capabilities.maxSamples || 4) : 4; let fN = 0, shF = 0;
-const GF = { rendah: { pr: .75, trees: 0, det: 0, shadow: 0, res: 1, post: false }, sedang: { pr: 1, trees: .5, det: 2, shadow: 1024, res: 1, post: false }, tinggi: { pr: 1.5, trees: 1, det: 4, shadow: 2048, res: 2, post: false }, ultra: { pr: 2, trees: 1, det: 6, shadow: 4096, res: 2, post: true },
+const LITE = () => cfg.gfx === 'hemat', BOOST = () => LITE() || cfg.boost === 'boost' || cfg.boost === 'maks', MAKS = () => LITE() || cfg.boost === 'maks', wantMS = () => (GF[cfg.gfx].aaa && !BOOST()) ? Math.min(8, R.capabilities.maxSamples || 4) : 4; let fN = 0, shF = 0;
+const GF = { hemat: { pr: .65, trees: 0, det: 0, shadow: 0, res: 1, post: false, lite: true }, rendah: { pr: .75, trees: 0, det: 0, shadow: 0, res: 1, post: false }, sedang: { pr: 1, trees: .5, det: 2, shadow: 1024, res: 1, post: false }, tinggi: { pr: 1.5, trees: 1, det: 4, shadow: 2048, res: 2, post: false }, ultra: { pr: 2, trees: 1, det: 6, shadow: 4096, res: 2, post: true },
   autentik: { pr: 4, trees: 1, det: 99, shadow: 4096, res: 3, post: true, aaa: true } }; // v7: pr 4 = resolusi asli layar (dibatasi devicePixelRatio), tekstur sirkuit 3x, MSAA maks, clearcoat, grading sinema
 
 // ---------- renderer / scene ----------
@@ -51,7 +51,7 @@ const ALLL = { ...LAYOUTS, ...REAL_LAYOUTS };   // v118: sirkuit realistis (GLB 
 const TRACKS = Object.fromEntries(Object.keys(ALLL).map(k => [k, new Track(ALLL[k])]));
 if (!TRACKS[cfg.track]) cfg.track = 'apex';
 let T = TRACKS[cfg.track], theme = THEMES.apex;
-const R = new THREE.WebGLRenderer({ canvas: $('view'), antialias: true, powerPreference: 'high-performance' });
+const R = new THREE.WebGLRenderer({ canvas: $('view'), antialias: cfg.gfx !== 'hemat', powerPreference: 'high-performance' });
 // v40: GPU kehabisan memori / konteks WebGL hilang (layar putih setelah ditinggal atau ganti mobil): izinkan pemulihan otomatis, dan muat ulang halaman bila tidak pulih.
 { let lostT = 0; const cv = $('view'); cv.addEventListener('webglcontextlost', e => { e.preventDefault(); clearTimeout(lostT); lostT = setTimeout(() => { try { location.reload(); } catch (x) { } }, 4000); }, false); cv.addEventListener('webglcontextrestored', () => { clearTimeout(lostT); }, false); }
 R.toneMapping = THREE.ACESFilmicToneMapping; R.toneMappingExposure = 1.05; R.shadowMap.type = THREE.PCFSoftShadowMap;
@@ -122,11 +122,11 @@ async function warmUp() { try { applyGfx(); if (postWanted && !composer) await s
 function applyCulling() { if (!race) return; for (const e of race.entries) { if (!e.isPlayer && e.vis) e.vis.cur.root.traverse(o => { if (o.isMesh) o.frustumCulled = BOOST(); }); } }
 function applyGfx() { const g = GF[cfg.gfx]; if (arena && arenaRes !== g.res) { loadTrack(cfg.track, true); return; }
   if (composer && postMS !== wantMS()) { try { composer.dispose(); } catch (e) { } composer = null; postU = null; bloomP = null; }
-  setCoat(!!g.aaa); fill.visible = !!g.aaa; if (scene.fog && theme) { const k = g.aaa ? 1.5 : 1; scene.fog.near = theme.fog.near * k; scene.fog.far = theme.fog.far * k; }
-  setPR((MAKS() ? Math.min(g.pr, 2) : g.pr) * dynS); applyCulling(); (arena.trees || []).forEach((t, i) => t.count = Math.floor(treeMax[i] * g.trees)); applyShadows(); carQuality.paint = g.res >= 2; postWanted = g.post && !MAKS(); if (postWanted) setupPost().then(tunePost); tunePost(); $('mirror').classList.toggle('hide', !(cfg.mirror && !MAKS() && mode !== 'menu')); }
+  setCoat(!!g.aaa); fill.visible = !!g.aaa; if (scene.fog && theme) { const k = g.aaa ? 1.5 : g.lite ? .6 : 1; scene.fog.near = theme.fog.near * k; scene.fog.far = theme.fog.far * k; }
+  setPR(Math.max(LITE() ? .5 : 0, (MAKS() ? Math.min(g.pr, 2) : g.pr) * dynS)); cam.far = LITE() ? 2200 : 6000; cam.updateProjectionMatrix(); applyCulling(); (arena.trees || []).forEach((t, i) => t.count = Math.floor(treeMax[i] * g.trees)); applyShadows(); carQuality.paint = g.res >= 2; postWanted = g.post && !MAKS(); if (postWanted) setupPost().then(tunePost); tunePost(); $('mirror').classList.toggle('hide', !(cfg.mirror && !MAKS() && mode !== 'menu')); }
 function loadTrack(id, force) { const want = GF[cfg.gfx].res; if (!force && arena && T === TRACKS[id] && arenaRes === want) return;
   T = TRACKS[id] || TRACKS.apex; if (arena && arena !== noArena) arena.dispose(); arenaRes = want; if (!T.real) freeReal();   // v118c: keluar dari sirkuit realistis = buang GLB-nya dari memori
-  try { arena = T.real ? buildRealArena(scene, T, { res: want, aniso: Math.min(16, R.capabilities.getMaxAnisotropy()), cam }, T.layout.theme) : buildArena(scene, T, { trees: want >= 3 ? 2800 : 1400, res: want, aniso: Math.min(16, R.capabilities.getMaxAnisotropy()) }, T.layout.theme); } catch (e) { showErr('arena: ' + e.message); arena = noArena; }
+  try { arena = T.real ? buildRealArena(scene, T, { res: want, aniso: (LITE() ? 1 : Math.min(16, R.capabilities.getMaxAnisotropy())), cam }, T.layout.theme) : buildArena(scene, T, { trees: want >= 3 ? 2800 : 1400, res: want, aniso: (LITE() ? 1 : Math.min(16, R.capabilities.getMaxAnisotropy())) }, T.layout.theme); } catch (e) { showErr('arena: ' + e.message); arena = noArena; }
   treeMax = (arena.trees || []).map(t => t.count); applyTheme(T.layout.theme); buildMinimap(); { const i = T.N - 4; pvCar.reset(T.x[i], T.z[i], T.psi[i]); pvCar.cmp = [0, 0, 0, 0]; if (pvVis) pvVis.update(pvCar, 0); chase.set(pvCar.x, 3, pvCar.z); } applyGfx(); }
 
 // ---------- screens ----------
@@ -169,7 +169,7 @@ function renderTracks() { const fmt2 = t => t == null ? '–' : `${(t / 60) | 0}
   $('raceTrack').textContent = 'Sirkuit: ' + L.name; }
 let trackWK = false;
 function openTracks(tt, wkf) { trackTT = tt; trackWK = !!wkf; $('tGo').textContent = wkf ? 'MULAI AKHIR PEKAN' : tt ? 'MULAI TIME TRIAL' : 'LANJUT · SETELAN BALAPAN'; renderTracks(); scr('track'); }
-$('tList').addEventListener('click', async e => { const c = e.target.closest('.tt'); if (!c || c.dataset.id === cfg.track) return; cfg.track = c.dataset.id; save(); renderTracks(); loadUI(true, 'Menyiapkan sirkuit ' + ALLL[cfg.track].name + '…', .5); await new Promise(r => setTimeout(r, 40)); try { if (ALLL[cfg.track].real && !realCached(cfg.track)) { loadUI(true, 'Memuat peta sirkuit realistis (GLB)…', .05); await preloadReal(ALLL[cfg.track], p => loadUI(true, null, .05 + .9 * p), TRACKS[cfg.track], { aniso: Math.min(16, R.capabilities.getMaxAnisotropy()) }); } loadTrack(cfg.track); } finally { loadUI(false); } });
+$('tList').addEventListener('click', async e => { const c = e.target.closest('.tt'); if (!c || c.dataset.id === cfg.track) return; cfg.track = c.dataset.id; save(); renderTracks(); loadUI(true, 'Menyiapkan sirkuit ' + ALLL[cfg.track].name + '…', .5); await new Promise(r => setTimeout(r, 40)); try { if (ALLL[cfg.track].real && !realCached(cfg.track)) { loadUI(true, 'Memuat peta sirkuit realistis (GLB)…', .05); await preloadReal(ALLL[cfg.track], p => loadUI(true, null, .05 + .9 * p), TRACKS[cfg.track], { aniso: (LITE() ? 1 : Math.min(16, R.capabilities.getMaxAnisotropy())) }); } loadTrack(cfg.track); } finally { loadUI(false); } });
 $('tGo').addEventListener('click', () => { if (trackWK) wkStart(cfg.track); else if (trackTT) startRace(true); else { syncChips(); renderTracks(); scr('race'); } });
 
 // ---------- garage ----------
@@ -188,7 +188,7 @@ $('gCond').addEventListener('click', () => { sfx.ui('tap'); condLabel(); $('gCon
 const gv = { yaw: 0, pitch: 0.17, dist: 6.2, vel: 0, idle: 0, t: 0, px: 0, py: 0, panMode: false }, gPtr = new Map(); let gPinch = 0, gMid = null;
 // v34 LIVERY STUDIO: bengkel dekorasi mobil (cat, stiker, teks, coretan bebas) yang terhubung ke garasi
 const lvs = createLiveryStudio({ $, gv, sfx, toast: (t, s) => (typeof toast === 'function' ? toast(t, s) : 0), getCam: () => cam, getPvVis: () => pvVis, getCarId: () => garage.curCarId(), getCarMeta: id => CARS.find(c => c.id === id), listCars: () => CARS, getPsi: () => pvCar.psi,
-  quality: () => (cfg.gfx === 'rendah' || cfg.gfx === 'sedang') ? 0.625 : 1, rebuildPreview: () => { const id = garage.curCarId(); if (ready.has(id)) setPreview(id); },
+  quality: () => (cfg.gfx === 'hemat' || cfg.gfx === 'rendah' || cfg.gfx === 'sedang') ? 0.625 : 1, rebuildPreview: () => { const id = garage.curCarId(); if (ready.has(id)) setPreview(id); },
   enter: () => { stopReveal(); scr('livery'); gv.vel = 0; gv.idle = 0; }, leave: id => { cam.clearViewOffset(); if (ready.has(id)) setPreview(id); scr('garage'); gv.dist = 6.2; gv.pitch = 0.17; gv.yaw = orbit; }, setBoardMode: () => { } });
 // v40: cache model garasi dibatasi (3) supaya GPU/RAM HP tidak penuh saat berganti-ganti mobil; model yang sedang dipakai tidak pernah dibuang
 const trimGarage = keepId => { const keep = new Set([keepId, pvId, pcar()]); let n = ready.size; for (const id of [...ready.keys()]) { if (n <= 3) break; if (keep.has(id)) continue; unloadModel(id); n--; } };
@@ -220,7 +220,7 @@ const crew = new PitCrew(scene); // v32a: kru pit (7 karakter bertulang, animasi
 // ---------- visuals ----------
 const pvCar = new Car(); { const i = T.N - 4; pvCar.reset(T.x[i], T.z[i], T.psi[i]); pvCar.cmp = [0, 0, 0, 0]; }
 let pvDrv = null; let pvLv = '';
-const lvOpt = id => { const L = liveryForCar(id), c = CARS.find(x => x.id === id); return L ? { carId: id, hint: c && c.color, data: L, quality: (cfg.gfx === 'rendah' || cfg.gfx === 'sedang') ? 0.625 : 1 } : null; };
+const lvOpt = id => { const L = liveryForCar(id), c = CARS.find(x => x.id === id); return L ? { carId: id, hint: c && c.color, data: L, quality: (cfg.gfx === 'hemat' || cfg.gfx === 'rendah' || cfg.gfx === 'sedang') ? 0.625 : 1 } : null; };
 const pvStale = id => pvId !== id || pvDrv !== cfg.driver || pvLv !== JSON.stringify((liveryForCar(id) || 0));
 function setPreview(id) { if (pvVis) { scene.remove(pvVis.root); if (pvVis.livery) pvVis.livery.dispose(); } pvLv = JSON.stringify((liveryForCar(id) || 0)); pvVis = makeVisual(ready.get(id), { driver: cfg.driver, livery: lvOpt(id) }); attachWrapTo(pvVis, id); /* livery unggahan (kalau ada) */ pvId = id; pvDrv = cfg.driver; scene.add(pvVis.root); pvVis.update(pvCar, 0); }
 let carOverride = null, session = null, lastOpts = [false, {}], finishing = false, settleSkip = false; const pcar = () => carOverride || cfg.car; let career = null;
@@ -301,7 +301,7 @@ const mq = [], failed = new Set(); let mBusy = false;
 function queueModel(id) { if (ready.has(id) || failed.has(id) || mq.includes(id)) return; mq.push(id); pumpModels(); }
 async function pumpModels() { if (mBusy) return; mBusy = true; try { while (mq.length) { const id = mq.shift(); try { await loadModel(id); } catch (e) { failed.add(id); } } } finally { mBusy = false; } }
 // v5: semua model lawan dimuat SEBELUM balapan mulai (layar loading), tetap detail penuh sepanjang balapan; tidak ada swap proxy/detail dan tidak ada unload di tengah balapan.
-const RIV = { rendah: 99, sedang: 99, tinggi: 99, ultra: 99, autentik: 99 }; // v7: batas dihapus (tiap lawan memakai modelnya sendiri)
+const RIV = { hemat: 3, rendah: 99, sedang: 99, tinggi: 99, ultra: 99, autentik: 99 }; // v7: batas dihapus (tiap lawan memakai modelnya sendiri)
 async function preloadRivals(ids) { const need = ids.filter(id => !ready.has(id) && !failed.has(id)); let done = 0, k = 0; const run = async id => { try { await loadModel(id); } catch (e) { failed.add(id); } done++; loadUI(true, 'Memuat lawan ' + done + '/' + need.length + '…', done / Math.max(1, need.length)); }; try { loadUI(true, 'Memuat lawan 0/' + need.length + '…', 0); await Promise.all([0, 1].map(async () => { while (k < need.length) await run(need[k++]); })); } finally { loadUI(false); } } /* paralel 2 jalur (dulu satu-satu) */
 function trimModels(keep) { const cap = (RIV[cfg.gfx] || 6) + 2; for (const id of [...ready.keys()]) { if (ready.size <= cap) break; if (keep.has(id) || id === pvId || id === pcar()) continue; unloadModel(id); } }
 let raceTok = 0; const rivalRoots = new Set(); // v28: token cegah startRace ganda (tap dua kali / restart) dan daftar akar visual lawan supaya tidak ada sisa balapan lama
@@ -439,7 +439,7 @@ function closeReplay() { rp = null; mode = rpPrev.mode === 'race' ? 'paused' : r
 function v33Frame(dt) {
   const live = race && (mode === 'race' || mode === 'paused' || mode === 'results' || mode === 'replay'), wetN = race && race.wx ? race.wx.wet : wxPhys.wet, rainN = race && race.wx ? race.wx.rain : wxPhys.rain;
   { const dOn = !!live && cfg.dayFx !== false && ['tinggi', 'ultra', 'autentik'].includes(cfg.gfx) && !nightNow(), tod = envNow.tod === 'bawaan' ? 'siang' : envNow.tod; dayfx.update(dt, { on: dOn && DAYGRADE[tod] != null, tod, wet: wetN, sun: sdir, race }); if (dOn && postU && GF[cfg.gfx].aaa && DAYGRADE[tod]) { const g = DAYGRADE[tod]; postU.uWarm.value = g.w; postU.uSat.value = g.s; postU.uCon.value = g.c; } }
-  if (live && cfg.nightFx !== false) nr.update(dt, race, playerVis, cam, { wet: wetN, dark: darkNow() ? (nightNow() ? 1 : 0.6) : 0 }); else nr.root.visible = false;
+  if (live && cfg.nightFx !== false && !LITE()) nr.update(dt, race, playerVis, cam, { wet: wetN, dark: darkNow() ? (nightNow() ? 1 : 0.6) : 0 }); else nr.root.visible = false;
   if (race && mode === 'race') { if (cfg.gestFx !== false) updateGestures(race, playerVis, dt, { wet: wetN }); const rk = race.rank(race.player); if (lastRk && rk < lastRk && race.state === 'racing' && amb && cfg.ambFx !== false) amb.onOvertake(); lastRk = rk; }
   if (amb) amb.update(dt, race, player, !!(cfg.ambFx !== false && cfg.sound && race && mode === 'race'), { wet: wetN > 0.3, rain: rainN, flash });
   const rb = $('rpBtn'); if (rb) rb.classList.toggle('hide', !(race && mode === 'results' && rec.seconds > 3));
@@ -570,7 +570,7 @@ function frame(now) {
 syncChips();
 // v15: muat semua GLB pohon (async, di-cache) SEBELUM buildArena pertama; gagal/hilang/timeout = pohon prosedural lama, tidak pernah menghentikan boot
 loadUI(true, 'Memuat pohon…', 0); try { await preloadTrees(f => loadUI(true, null, f)); } catch (e) { } finally { loadUI(false); }
-if (ALLL[cfg.track] && ALLL[cfg.track].real) { loadUI(true, 'Memuat peta sirkuit realistis (GLB)…', .05); try { await preloadReal(ALLL[cfg.track], p => loadUI(true, null, .05 + .9 * p), TRACKS[cfg.track], { aniso: Math.min(16, R.capabilities.getMaxAnisotropy()) }); } catch (e) { } finally { loadUI(false); } }
+if (ALLL[cfg.track] && ALLL[cfg.track].real) { loadUI(true, 'Memuat peta sirkuit realistis (GLB)…', .05); try { await preloadReal(ALLL[cfg.track], p => loadUI(true, null, .05 + .9 * p), TRACKS[cfg.track], { aniso: (LITE() ? 1 : Math.min(16, R.capabilities.getMaxAnisotropy())) }); } catch (e) { } finally { loadUI(false); } }
 loadTrack(cfg.track, true); resize();
 addEventListener('pointerdown', () => audioStart(), { capture: true });
 document.querySelectorAll('input[data-vol]').forEach(i => { i.value = cfg.vol[i.dataset.vol] ?? .8; i.addEventListener('input', () => { cfg.vol[i.dataset.vol] = +i.value; save(); sfx.setVolumes(cfg.vol); }); });
@@ -580,7 +580,7 @@ career = initCareer({ $, scr, loadUI, cfg, save, TRACKS, LAYOUTS, trackInfo, dra
 try { MP = initMultiplayer({ $, scr, toast, loadUI, showErr, cfg, save, CARS, DRIVER_IDS, CHAR_INFO, DRIVERS, fmt, sfx, toMenu, startRace,
   tracks: Object.keys(ALLL).map(id => ({ id, name: ALLL[id].name, real: !!ALLL[id].real, sub: ALLL[id].country || '' })),
   getRace: () => race, getMode: () => mode, abortRace: () => { raceTok++; loadUI(false); }, perfFor: (id, tid) => calibratePerf(carPerf(id), tid),
-  prepareTrack: async id => { if (ALLL[id] && ALLL[id].real && !realCached(id)) { loadUI(true, 'Memuat peta sirkuit realistis (GLB)…', .05); try { await preloadReal(ALLL[id], p => loadUI(true, null, .05 + .9 * p), TRACKS[id], { aniso: Math.min(16, R.capabilities.getMaxAnisotropy()) }); } catch (e) { } finally { loadUI(false); } } } }); } catch (e) { MP = null; console.warn('multiplayer:', e); }
+  prepareTrack: async id => { if (ALLL[id] && ALLL[id].real && !realCached(id)) { loadUI(true, 'Memuat peta sirkuit realistis (GLB)…', .05); try { await preloadReal(ALLL[id], p => loadUI(true, null, .05 + .9 * p), TRACKS[id], { aniso: (LITE() ? 1 : Math.min(16, R.capabilities.getMaxAnisotropy())) }); } catch (e) { } finally { loadUI(false); } } } }); } catch (e) { MP = null; console.warn('multiplayer:', e); }
 (async () => { try { loadUI(true, 'Memuat mobil…', 0); await loadModel(cfg.car, f => loadUI(true, null, f)); setPreview(cfg.car); } catch (e) { showErr('Gagal memuat model: ' + (e.message || e) + ' — jalankan lewat server HTTP dan pastikan folder models/ ada.'); } finally { loadUI(false); } })();
 // ===================== v30: HUD balapan, pit, cuaca dinamis, akhir pekan, kualitas otomatis =====================
 const PIT_SEQ = ['-', 'soft', 'medium', 'hard', 'inter', 'wet'], PIT_SHORT = { soft: 'S', medium: 'M', hard: 'H', inter: 'I', wet: 'W' };
