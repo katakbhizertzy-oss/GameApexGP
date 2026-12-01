@@ -19,8 +19,8 @@ import { CARS, PACKS, inPack, isSpecial, loadModel, unloadModel, ready, makeVisu
 import { createLiveryStudio, liveryForCar, attachWrapTo } from './livery-ui.js?v=100'; // v99: livery sendiri (UV penuh) oleh @Zakhwaz
 import { padRead } from './gamepad.js?v=116'; import { createGarage } from './garage.js?v=98'; // v35: garasi per tim // v34: Livery Studio
 import { createChars, CHAR_INFO } from './charselect.js?v=113';
-import * as PC from './podiumchars.js?v=1';   // v125: karakter beranimasi di podium
-import { initCareer } from './career/ui.js';
+import * as PC from './podiumchars.js?v=2';   // v125: karakter beranimasi di podium
+import { initCareer } from './career/ui.js?v=126';
 import * as sfx from './career/sfx.js';
 import * as fxs from './fxsound.js?v=86'; import { createRadio } from './radio.js?v=86'; import { updateAwareness } from './awareness.js?v=79'; // v29
 import { createAudio3D } from './audio3d.js?v=102'; import { carPerf, engineSpec, statLine, voiceSpec } from './carspec.js?v=101'; import { calibratePerf, needsText } from './trackcal.js?v=86'; import { makeEngineNodes, updateEngine } from './enginesound.js?v=79'; import { createVoice } from './enginesamples.js?v=102'; // v43: suara mesin dari sampel // v23: audio kontekstual 3D (mesin lawan)
@@ -322,28 +322,44 @@ async function startRace(tt, o = {}) {
   loadUI(true, 'Menyiapkan grafik penuh…', 1); await warmUp(); loadUI(false); if (tok !== raceTok || !race) return;
   mode = 'race'; camMode = 0; steer = 0; document.querySelectorAll('.scr').forEach(e => e.classList.remove('on')); $('settle').classList.add('hide'); $('hud').classList.remove('hide'); $('touch').classList.remove('hide'); $('bL').style.display = $('bR').style.display = cfg.control === 'gyro' ? 'none' : 'flex';
   $('board').classList.toggle('hide', tt); $('posbox').classList.toggle('hide', tt); $('go5').classList.toggle('hide', tt); $('lapof').textContent = tt ? '∞' : laps; $('posof').textContent = race.entries.length; gyro.off = gyro.raw; applyGfx(); lodT = 0; last = performance.now(); acc = 0; sfx.music(false);
-  $('pQEnd').classList.toggle('hide', !((session && session.kind === 'quali') || wkSess)); $('bPit').style.display = race.rc ? '' : 'none'; syncPitBtn(); $('flagbar').className = 'hide'; $('pitinfo').innerHTML = ''; $('pMenu').textContent = session ? 'KELUAR (TIDAK RESMI)' : 'MENU UTAMA';
+  $('pQEnd').classList.toggle('hide', !((session && session.kind === 'quali') || wkSess)); $('bPit').style.display = '';   /* v126: NOLEH selalu ada (dulu ikut hilang saat race control mati) */ syncPitBtn(); $('flagbar').className = 'hide'; $('pitinfo').innerHTML = ''; $('pMenu').textContent = session ? 'KELUAR (TIDAK RESMI)' : 'MENU UTAMA';
   toast(wkSess ? wkSess.name + (wkSess.kind === 'quali' ? ' – ' + wkSess.laps + ' lap berwaktu, lap valid tercepat dihitung' : ' – bebas, ' + wkSess.laps + ' lap') : session && session.kind === 'quali' ? 'KUALIFIKASI – 2 lap berwaktu, lap valid tercepat dihitung' : tt ? 'Time trial – lap dihitung dari garis start' : 'Siap start!', 2.5); }
 let bt = { t: 0, prev: null, ov: {}, pb: {} };
 function trackBattles(dt) { if (!race || race.state !== 'racing' || race.player.finished) return; bt.t -= dt; if (bt.t > 0) return; bt.t = 0.25; const me = race.player, o = race.order(), idxOf = new Map(o.map((e, i) => [e, i])), cur = {};
   for (const e of race.entries) { if (e === me || e.out) continue; cur[e.id] = idxOf.get(e) < idxOf.get(me); if (bt.prev && bt.prev[e.id] !== undefined && bt.prev[e.id] !== cur[e.id] && Math.abs(race.prog(e) - race.prog(me)) * T.ds < 120) { if (bt.prev[e.id]) bt.ov[e.id] = (bt.ov[e.id] || 0) + 1; else bt.pb[e.id] = (bt.pb[e.id] || 0) + 1; } } bt.prev = cur; }
 // ---------- v125: podium akhir balapan (balapan cepat / akhir pekan). Karier punya podium sendiri lewat career/ui.js ----------
-let podBar = null, podHid = [], podTO = 0;
+let podBar = null, podHid = [], podTO = 0, podTok = 0;
+// muat SEMUA aset podium dulu (mobil 3 teratas, driver, model karakter) supaya adegan tidak setengah jadi
+async function podiumPrep(top3) {
+  try {
+    loadUI(true, 'Menyiapkan podium…', .1);
+    const used = new Set(top3.map(d => d.drv || (d.id === 'player' ? cfg.driver : null)).filter(Boolean)), pool = DRIVER_IDS.filter(k => CHAR_INFO[k] && !used.has(k));
+    for (const d of top3) if (!d.drv) d.drv = d.id === 'player' ? cfg.driver : (pool.length ? pool.splice(Math.floor(Math.random() * pool.length), 1)[0] : cfg.driver);
+    const cars = [...new Set(top3.map(d => d.team && d.team.car).filter(c => c && CARS.some(x => x.id === c)))];
+    for (const c of cars) { try { await ensure(c); } catch (e) { console.warn('podium: mobil ' + c + ' gagal dimuat', e); } }
+    loadUI(true, 'Menyiapkan podium…', .7);
+    await Promise.all([...top3.map(d => Promise.resolve(loadDriver(d.drv)).catch(() => { })), PC.preload(top3.map(d => d.drv))]);
+  } catch (e) { console.warn('podiumPrep', e); } finally { loadUI(false); }
+}
 function startPodium() {
   try {
     if (cfg.podium === false || !race || (MP && MP.active) || session) return false;
     const o3 = race.order().filter(e => e.finished).slice(0, 3); if (o3.length < 3) return false;
     const top3 = o3.map(e => ({ id: e.isPlayer ? 'player' : e.name, teamId: null, name: e.name, drv: e.isPlayer ? cfg.driver : e.drvId, team: { car: e.carId || pcar(), c1: e.col || '#ffb21a', c2: '#ffffff' } }));
     podHid = []; for (const e of race.entries) { const r = e.isPlayer ? null : e.vis && e.vis.cur && e.vis.cur.root; if (r && r.visible) { r.visible = false; podHid.push(r); } }   // lawan disembunyikan; mobil pemain disembunyikan oleh stage()
-    mode = 'menu'; camMode = 4; $('hud').classList.add('hide'); $('touch').classList.add('hide'); $('settle').classList.add('hide');
-    pod.t = 0; stage('podium', { c1: top3[0].team.c1, c2: top3[0].team.c2, top3 }); try { sfx.jingle('podium'); } catch (e) { }
-    if (!podBar) { podBar = document.createElement('div'); podBar.style.cssText = 'position:fixed;left:50%;transform:translateX(-50%);bottom:calc(14px + env(safe-area-inset-bottom,0px));z-index:70;display:flex;flex-direction:column;align-items:center;gap:8px;font:700 13px system-ui,sans-serif;color:#f3f5f7;text-shadow:0 1px 4px #000;text-align:center'; document.body.appendChild(podBar); }
-    podBar.innerHTML = '<div style="letter-spacing:.2em;font-size:11px;color:#ff6a5f">PODIUM</div><div>' + top3.map((d, i) => (i + 1) + '. ' + String(d.name).replace(/[<>&]/g, '')).join(' &nbsp;·&nbsp; ') + '</div><div id="podGo" style="padding:11px 26px;background:#e10600;color:#fff;border-radius:6px;font-weight:800;letter-spacing:.08em;cursor:pointer">LANJUT ▶</div>';
-    podBar.style.display = 'flex'; $('podGo').onclick = endPodium; clearTimeout(podTO); podTO = setTimeout(() => { if (mode === 'menu' && stageKind === 'podium') endPodium(); }, 16000);
+    mode = 'menu'; camMode = 4; $('hud').classList.add('hide'); $('touch').classList.add('hide'); $('settle').classList.add('hide'); if (podBar) podBar.style.display = 'none';
+    const mine = ++podTok;
+    podiumPrep(top3).then(() => {
+      if (mine !== podTok || mode !== 'menu') return;
+      pod.t = 0; stage('podium', { c1: top3[0].team.c1, c2: top3[0].team.c2, top3 }); try { sfx.jingle('podium'); } catch (e) { }
+      if (!podBar) { podBar = document.createElement('div'); podBar.style.cssText = 'position:fixed;left:50%;transform:translateX(-50%);bottom:calc(14px + env(safe-area-inset-bottom,0px));z-index:70;display:flex;flex-direction:column;align-items:center;gap:8px;font:700 13px system-ui,sans-serif;color:#f3f5f7;text-shadow:0 1px 4px #000;text-align:center'; document.body.appendChild(podBar); }
+      podBar.innerHTML = '<div style="letter-spacing:.2em;font-size:11px;color:#ff6a5f">PODIUM</div><div>' + top3.map((d, i) => (i + 1) + '. ' + String(d.name).replace(/[<>&]/g, '')).join(' &nbsp;·&nbsp; ') + '</div><div id="podGo" style="padding:11px 26px;background:#e10600;color:#fff;border-radius:6px;font-weight:800;letter-spacing:.08em;cursor:pointer">LANJUT ▶</div>';
+      podBar.style.display = 'flex'; $('podGo').onclick = () => endPodium(); clearTimeout(podTO); podTO = setTimeout(() => { if (mode === 'menu' && stageKind === 'podium') endPodium(); }, 16000);
+    }).catch(e => { console.warn('podium gagal:', e); endPodium(); });
     return true;
   } catch (e) { console.warn('podium gagal:', e); try { endPodium(true); } catch (x) { } return false; }
 }
-function endPodium(silent) { clearTimeout(podTO); if (podBar) podBar.style.display = 'none'; stage(null); for (const r of podHid) r.visible = true; podHid = []; mode = 'results'; if (!silent) scr('results'); }
+function endPodium(silent) { podTok++; clearTimeout(podTO); if (podBar) podBar.style.display = 'none'; stage(null); for (const r of podHid) r.visible = true; podHid = []; mode = 'results'; if (!silent) scr('results'); }
 function onRaceEnd() { if (finishing) return; finishing = true; if (!session && cfg.podium !== false && race.entries.length >= 3 && !(MP && MP.active)) { /* v125: tunggu lawan finis dulu supaya podium benar */ } else if (!session || session.kind !== 'race') { finishRace(); return; } mode = 'settle'; settleSkip = false; camMode = 2; $('settle').classList.remove('hide'); $('settleT').textContent = 'Menunggu pembalap lain finis…'; }
 function settleTick() { race.settling = true; if (race.state === 'finished') race.state = 'racing'; const budget = settleSkip ? 70 : 14, t0 = performance.now(); let n = 0; while (n < 3000 && performance.now() - t0 < budget && !isSettled(race)) { race.step(RH, { thr: 0, brk: 1, drs: false, up: false, down: false }); n++; }
   const done = race.entries.filter(e => e.finished || e.out).length; $('settleT').textContent = `Menunggu pembalap lain finis… ${done}/${race.entries.length}`; if (isSettled(race)) { if (session) endSettle(); else finishRace(); } }
@@ -556,7 +572,7 @@ function stage(kind, data) {
     data.top3.forEach((d, i) => { const b = new THREE.Mesh(new THREE.BoxGeometry(2.2, heights[i], 2), new THREE.MeshStandardMaterial({ color: i === 0 ? 0xd9b24a : i === 1 ? 0xb8c0c8 : 0xb07a46, metalness: .5, roughness: .4 })); b.position.set(xs[i], heights[i] / 2, 0); b.castShadow = b.receiveShadow = true; g.add(b);
       const cv = document.createElement('canvas'); cv.width = cv.height = 128; const x = cv.getContext('2d'); x.fillStyle = '#10151a'; x.fillRect(0, 0, 128, 128); x.fillStyle = '#fff'; x.font = 'bold 90px sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(String(i + 1), 64, 70); const pl = new THREE.Mesh(new THREE.PlaneGeometry(1.1, 1.1), new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(cv) })); pl.position.set(xs[i], heights[i] * .5, 1.01); g.add(pl);
       const gold = new THREE.MeshStandardMaterial({ color: i === 0 ? 0xffd34d : i === 1 ? 0xdfe5ea : 0xcd8b4e, metalness: 1, roughness: .25 }), cup = new THREE.Mesh(new THREE.CylinderGeometry(.22, .1, .38, 14), gold); cup.position.set(xs[i] + .72, heights[i] + .45, .3); const stem = new THREE.Mesh(new THREE.CylinderGeometry(.04, .04, .22, 8), gold); stem.position.set(xs[i] + .72, heights[i] + .15, .3); g.add(cup, stem);
-      const tm = d.team, src = ready.get(tm.car); let v; try { v = src && i === 0 ? makeVisual(src, { clone: true, driver: DRIVER_IDS[Math.floor(Math.random() * DRIVER_IDS.length)] }) : makeProxy(0, 0, tm.c1); } catch (e) { v = makeProxy(0, 0, tm.c1); } const fake = { x: pvCar.x + [0, -4.2, 4.2][i], z: pvCar.z - 4.6, psi: 0, hz: 0, th: 0, ph: 0, w: [0, 0, 0, 0], cmp: [0, 0, 0, 0], delta: 0 }; v.update(fake, 0); v.fake = fake; v.mood = i === 0 ? 1 : 0; scene.add(v.root); podVis.push(v); });
+      const tm = d.team, src = ready.get(tm.car); let v; try { v = src ? makeVisual(src, { clone: true, driver: d.drv && DRIVER_IDS.includes(d.drv) ? d.drv : DRIVER_IDS[Math.floor(Math.random() * DRIVER_IDS.length)] }) : makeProxy(0, 0, tm.c1); } catch (e) { v = makeProxy(0, 0, tm.c1); } if (v.driver) v.driver.visible = false; const fake = { x: pvCar.x + [0, -4.2, 4.2][i], z: pvCar.z - 4.6, psi: 0, hz: 0, th: 0, ph: 0, w: [0, 0, 0, 0], cmp: [0, 0, 0, 0], delta: 0 }; v.update(fake, 0); v.fake = fake; v.mood = i === 0 ? 1 : 0; scene.add(v.root); podVis.push(v); });
     { const used = new Set(data.top3.map(d => d.drv || (d.id === 'player' ? cfg.driver : null)).filter(Boolean)), pool = DRIVER_IDS.filter(k => CHAR_INFO[k] && !used.has(k)); // v125: pemain pakai karakter pilihannya, lawan acak tanpa kembar
       const ids = data.top3.map(d => { let id = d.drv || (d.id === 'player' ? cfg.driver : null); if (!id || !CHAR_INFO[id]) { id = pool.length ? pool.splice(Math.floor(Math.random() * pool.length), 1)[0] : null; } return id; }).map(id => id && CHAR_INFO[id] ? id : null);
       PC.attach(scene, g.position, xs, heights, ids.map(id => id || cfg.driver)); }
@@ -596,7 +612,7 @@ loadTrack(cfg.track, true); resize();
 addEventListener('pointerdown', () => audioStart(), { capture: true });
 document.querySelectorAll('input[data-vol]').forEach(i => { i.value = cfg.vol[i.dataset.vol] ?? .8; i.addEventListener('input', () => { cfg.vol[i.dataset.vol] = +i.value; save(); sfx.setVolumes(cfg.vol); }); });
 career = initCareer({ $, scr, loadUI, cfg, save, TRACKS, LAYOUTS, trackInfo, drawTrackMap, CARS, ready, fmt, sfx, stage, toMenu,
-  ensure: async id => { await ensure(id); }, preview: async id => { await ensure(id); if (pvStale(id)) setPreview(id); }, startRace, closeSession, menuMode() { mode = 'menu'; camMode = 4; $('hud').classList.add('hide'); $('touch').classList.add('hide'); }, loadTrackFor: id => { if (T !== TRACKS[id]) loadTrack(id); }, orbitReset() { gv.dist = 6.2; gv.pitch = .17; gv.yaw = orbit; gv.vel = 0; gv.idle = 0; }, podiumReset() { pod.t = 0; } });
+  ensure: async id => { await ensure(id); }, preview: async id => { await ensure(id); if (pvStale(id)) setPreview(id); }, startRace, closeSession, menuMode() { mode = 'menu'; camMode = 4; $('hud').classList.add('hide'); $('touch').classList.add('hide'); }, loadTrackFor: id => { if (T !== TRACKS[id]) loadTrack(id); }, orbitReset() { gv.dist = 6.2; gv.pitch = .17; gv.yaw = orbit; gv.vel = 0; gv.idle = 0; }, podiumReset() { pod.t = 0; }, podiumPrep: top3 => podiumPrep(top3) });
 // ===================== MULTIPLAYER (dibuat oleh @Zakhwaz) =====================
 try { MP = initMultiplayer({ $, scr, toast, loadUI, showErr, cfg, save, CARS, DRIVER_IDS, CHAR_INFO, DRIVERS, fmt, sfx, toMenu, startRace,
   tracks: Object.keys(ALLL).map(id => ({ id, name: ALLL[id].name, real: !!ALLL[id].real, sub: ALLL[id].country || '' })),

@@ -24,6 +24,7 @@ const DELAY = [2.0, 1.2, 0.5];   // detik sampai karakter muncul: P1 paling akhi
 const YAW = [0, 0.26, -0.26];    // P2 (kiri) dan P3 (kanan) menghadap sedikit ke tengah
 const easeOutBack = t => { const c1 = 1.70158, c3 = c1 + 1, u = t - 1; return 1 + c3 * u * u * u + c1 * u * u; };
 
+export const preload = ids => Promise.all([...new Set(ids.filter(Boolean))].map(load));   // v126: muat semua model karakter sebelum adegan dimulai
 let grp = null, figs = [], token = 0;
 export function clear() {
   token++; if (grp && grp.parent) grp.parent.remove(grp); grp = null; figs = [];   // sengaja TIDAK dispose: geometri/tekstur dipakai bersama cache
