@@ -102,7 +102,8 @@
 </div>
 <div id="settle" class="hide"><span id="settleT"></span><div class="btn sm2" id="settleSkip">Lewati ▶▶</div></div><div id="ctoast"></div>
 <div id="err"></div>
+<link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin><link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js" crossorigin><link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/loaders/GLTFLoader.js" crossorigin>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
-<script>/* v10: buang service worker / cache lama yang bisa menyajikan versi usang */ try { navigator.serviceWorker && navigator.serviceWorker.getRegistrations().then(r => r.forEach(x => x.unregister())); window.caches && caches.keys().then(k => k.forEach(n => caches.delete(n))); } catch (e) { }</script>
+<script>/* v10: buang service worker / cache lama yang bisa menyajikan versi usang */ try { navigator.serviceWorker && navigator.serviceWorker.getRegistrations().then(r => r.forEach(x => x.unregister())); window.caches && caches.keys().then(k => k.forEach(n => { if (!/^apexgp-glb-/.test(n)) caches.delete(n); })); /* v128: JANGAN hapus cache model (apexgp-glb-*) -> dulu SEMUA model diunduh ulang tiap buka game */ } catch (e) { }</script>
 <div class="scr clear" id="s-livery"></div>
-<script type="module" src="src/main.js?v=126"></script></body></html>
+<script type="module" src="src/main.js?v=128"></script></body></html>
