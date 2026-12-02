@@ -19,7 +19,7 @@ import { CARS, PACKS, inPack, isSpecial, loadModel, unloadModel, ready, makeVisu
 import { createLiveryStudio, liveryForCar, attachWrapTo } from './livery-ui.js?v=100'; // v99: livery sendiri (UV penuh) oleh @Zakhwaz
 import { padRead } from './gamepad.js?v=116'; import { createGarage } from './garage.js?v=98'; // v35: garasi per tim // v34: Livery Studio
 import { createChars, CHAR_INFO } from './charselect.js?v=113';
-import * as PC from './podiumchars.js?v=2';   // v125: karakter beranimasi di podium
+import * as PC from './podiumchars.js?v=3';   // v125: karakter beranimasi di podium
 import { initCareer } from './career/ui.js?v=126';
 import * as sfx from './career/sfx.js';
 import * as fxs from './fxsound.js?v=86'; import { createRadio } from './radio.js?v=86'; import { updateAwareness } from './awareness.js?v=79'; // v29
@@ -420,7 +420,7 @@ function updateCam0(dt) {
   if (v.driver) v.driver.visible = !(camMode === 0 && mode !== 'menu' && v === playerVis); // v22: kamera kokpit berada di dalam kepala driver -> sembunyikan
   if (mode === 'replay') { tf = rpFov; if (v && v.driver) v.driver.visible = true; }
   else if (mode === 'race' && lookBack && v === playerVis) { const sx = Math.sin(c.psi), cz = Math.cos(c.psi); cam.position.set(c.x + sx * 0.3, 1.2, c.z + cz * 0.3); cam.lookAt(c.x - sx * 40, 0.85, c.z - cz * 40); tf = 80; v.driver && (v.driver.visible = true); }
-  else if (mode === 'menu' && stageKind === 'podium') { pod.t += dt; const a = 0.55 * Math.sin(pod.t * 0.35), rr = 9.5 - Math.min(2, pod.t * 0.25); cam.position.set(c.x + Math.sin(a) * rr, 1.7 + Math.min(1.2, pod.t * 0.2), c.z + Math.cos(a) * rr); cam.lookAt(c.x, 1.6, c.z); tf = 46; }
+  else if (mode === 'menu' && stageKind === 'podium') { pod.t += dt; const e3 = x => 1 - Math.pow(1 - Math.max(0, Math.min(1, x)), 3), k1 = e3(pod.t / 3.6), k2 = e3(pod.t / 4.5), a = 0.5 * (1 - k1) + 0.42 * Math.sin(pod.t * 0.28) * k1, rr = 7.7 + 4.6 * (1 - k1); cam.position.set(c.x + Math.sin(a) * rr, 1.25 + 0.95 * k2 + 0.12 * Math.sin(pod.t * 0.5) * k2, c.z + Math.cos(a) * rr); cam.lookAt(c.x, 1.3 + 0.4 * k2, c.z); tf = 50 - 4 * k1; }
   else if (mode === 'menu' && (cur === 'garage' || cur === 'livery' || stageKind === 'hub')) { if (!gPtr.size) { gv.yaw += gv.vel * dt; gv.vel *= Math.exp(-dt * 2.4); gv.idle += dt; if (cur !== 'livery' && gv.idle > 2.5) gv.yaw += 0.35 * dt * Math.min(1, (gv.idle - 2.5) / 1.5); } const rr = Math.cos(gv.pitch) * gv.dist; orbit = gv.yaw; const ly = (cur === 'driver' ? 0.95 : 0.55) + gv.py; if (cur === 'driver') chars.update(dt); const tx = c.x + Math.cos(gv.yaw) * gv.px, tz = c.z - Math.sin(gv.yaw) * gv.px; cam.position.set(tx + Math.sin(gv.yaw) * rr, ly + Math.sin(gv.pitch) * gv.dist, tz + Math.cos(gv.yaw) * rr); cam.lookAt(tx, ly, tz); tf = cur === 'driver' ? 38 : 42; }
   else if (mode === 'menu' || camMode === 4) { orbit += dt * 0.12; const rad = 9.5, hh = 2.6; cam.position.set(c.x + Math.sin(orbit) * rad, hh, c.z + Math.cos(orbit) * rad); cam.lookAt(c.x, 0.55, c.z); tf = 48; }
   else if (camMode === 13) { if (dirLive.T !== T) dirLive.setTrack(T); tf = dirLive.update(dt, liveList(), cam); } // v33: kamera siaran otomatis
@@ -581,7 +581,7 @@ function stage(kind, data) {
     const M = 220, pos = new Float32Array(M * 3), cols = new Float32Array(M * 3), vel = new Float32Array(M); for (let i = 0; i < M; i++) { pos[i * 3] = (Math.random() - .5) * 9; pos[i * 3 + 1] = Math.random() * 7; pos[i * 3 + 2] = (Math.random() - .5) * 6; col.setHSL(Math.random(), .9, .55); cols.set([col.r, col.g, col.b], i * 3); vel[i] = 1 + Math.random() * 1.4; }
     const pg = new THREE.BufferGeometry(); pg.setAttribute('position', new THREE.BufferAttribute(pos, 3)); pg.setAttribute('color', new THREE.BufferAttribute(cols, 3)); const pts = new THREE.Points(pg, new THREE.PointsMaterial({ size: .14, vertexColors: true })); pts.frustumCulled = false; g.add(pts); confetti = { pos, vel, pg, M }; pod.t = 0; }
   scene.add(g); stageGrp = g; }
-function stageUpdate(dt) { PC.update(dt); if (stageKind === 'team' && stageGrp && stageGrp.userData.bk) stageGrp.userData.bk.rotation.y = gv.yaw + Math.PI; for (const v of podVis) if (v.fake && v.mood) v.update(v.fake, dt); if (!confetti) return; const { pos, vel, M } = confetti; for (let i = 0; i < M; i++) { pos[i * 3 + 1] -= vel[i] * dt; pos[i * 3] += Math.sin(tClock * 2 + i) * dt * .4; if (pos[i * 3 + 1] < 0.05) pos[i * 3 + 1] = 7.5; } confetti.pg.attributes.position.needsUpdate = true; }
+function stageUpdate(dt) { PC.update(dt); if (stageKind === 'team' && stageGrp && stageGrp.userData.bk) stageGrp.userData.bk.rotation.y = gv.yaw + Math.PI; for (const v of podVis) if (v.fake && v.mood) v.update(v.fake, dt); if (!confetti) return; const { pos, vel, M } = confetti; if (PC.takeBurst()) { confetti.boost = 1.6; for (let i = 0; i < M; i++) pos[i * 3 + 1] = 3.5 + Math.random() * 5; } const bs = confetti.boost > 0 ? (confetti.boost -= dt, 2.6) : 1; for (let i = 0; i < M; i++) { pos[i * 3 + 1] -= vel[i] * dt * bs; pos[i * 3] += Math.sin(tClock * 2 + i) * dt * .4; if (pos[i * 3 + 1] < 0.05) pos[i * 3 + 1] = 7.5; } confetti.pg.attributes.position.needsUpdate = true; }
 
 // ---------- main loop ----------
 let last = performance.now(), acc = 0, tClock = 0, lowT = 0;

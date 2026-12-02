@@ -1,58 +1,100 @@
-// APEX GP v125 — KARAKTER BERANIMASI DI PODIUM.
-// Memakai model karakter pemilih driver (GLB statis dengan morph target pose: silang, juara, hormat, tunjuk, siap).
-// Animasi: karakter "muncul" bergantian (P3 -> P2 -> P1) dengan efek memantul, lalu ganti-ganti pose secara halus (pegas),
-// melompat kecil saat pose juara, bergoyang pelan menghadap sedikit ke tengah. Tanpa rangka tulang, hanya bobot morph + transformasi.
-// Gagal memuat model = podium tetap jalan tanpa karakter. Model di-cache; hanya salinan (clone) yang dibuang saat podium ditutup.
+// APEX GP v127 — KARAKTER BERANIMASI DI PODIUM (animasi sungguhan + pose).
+// Model karakter statis (tanpa tulang) dari models/char/*.glb dengan morph target pose. Gerak dibuat dari:
+//  - blend bobot morph (lengan benar-benar bergerak), dan
+//  - "tulang virtual" di vertex shader: tekuk lutut, condong, putar badan, goyang pinggul, tengok/angguk/miring kepala.
+// Logika gerak ada di podiumanim.js (klip, crossfade, pegas teredam, irama 118 BPM). Gagal memuat model = podium tetap jalan tanpa karakter.
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { CHAR_INFO } from './charselect.js?v=113';
+import { createAnimator } from './podiumanim.js?v=1';
 
 const loader = new GLTFLoader(), cache = new Map();
 function load(id) {
   if (!cache.has(id)) cache.set(id, new Promise(res => {
-    try { const info = CHAR_INFO[id]; if (!info) return res(null); loader.load(info.file, g => { g.scene.traverse(o => { if (o.isMesh) { o.frustumCulled = false; o.castShadow = true; o.receiveShadow = false; } }); res(g.scene); }, undefined, e => { console.warn('podium: karakter ' + id + ' gagal dimuat', e); res(null); }); } catch (e) { res(null); }
+    try {
+      const info = CHAR_INFO[id]; if (!info) return res(null);
+      loader.load(info.file, g => {
+        g.scene.traverse(o => { if (o.isMesh) { o.frustumCulled = false; o.castShadow = true; o.receiveShadow = false; } });
+        const b = new THREE.Box3().setFromObject(g.scene); res({ scene: g.scene, minY: b.min.y, H: Math.max(0.5, b.max.y - b.min.y) });
+      }, undefined, e => { console.warn('podium: karakter ' + id + ' gagal dimuat', e); res(null); });
+    } catch (e) { res(null); }
   }));
   return cache.get(id);
 }
-// naskah pose per peringkat: [nama morph, durasi detik]
-const SCRIPT = [
-  [['juara', 2.4], ['tunjuk', 1.3], ['juara', 2.1], ['hormat', 1.1]],
-  [['hormat', 2.1], ['juara', 1.7], ['silang', 1.6]],
-  [['silang', 2.0], ['hormat', 1.7], ['tunjuk', 1.5]],
-];
-const DELAY = [2.0, 1.2, 0.5];   // detik sampai karakter muncul: P1 paling akhir
-const YAW = [0, 0.26, -0.26];    // P2 (kiri) dan P3 (kanan) menghadap sedikit ke tengah
-const easeOutBack = t => { const c1 = 1.70158, c3 = c1 + 1, u = t - 1; return 1 + c3 * u * u * u + c1 * u * u; };
+export const preload = ids => Promise.all([...new Set(ids.filter(Boolean))].map(load));   // muat semua model sebelum adegan dimulai
 
-export const preload = ids => Promise.all([...new Set(ids.filter(Boolean))].map(load));   // v126: muat semua model karakter sebelum adegan dimulai
-let grp = null, figs = [], token = 0;
-export function clear() {
-  token++; if (grp && grp.parent) grp.parent.remove(grp); grp = null; figs = [];   // sengaja TIDAK dispose: geometri/tekstur dipakai bersama cache
+// ---- tulang virtual (vertex shader) ----
+const DECL = `
+uniform vec4 uP0; // lean, side, twist, squash(m)
+uniform vec4 uP1; // headYaw, headPitch, headRoll, sway(m)
+uniform vec4 uYY; // hipY, neckY, tinggi, -
+mat3 podRot(vec3 a){ float cx=cos(a.x),sx=sin(a.x),cy=cos(a.y),sy=sin(a.y),cz=cos(a.z),sz=sin(a.z);
+  mat3 rx=mat3(1.,0.,0., 0.,cx,sx, 0.,-sx,cx); mat3 ry=mat3(cy,0.,-sy, 0.,1.,0., sy,0.,cy); mat3 rz=mat3(cz,sz,0., -sz,cz,0., 0.,0.,1.); return ry*rx*rz; }
+vec3 podPos(vec3 p, float ry){
+  float H=uYY.z, ws=smoothstep(.10*H,.52*H,ry);
+  p.y-=uP0.w*ws;
+  float wt=smoothstep(uYY.x-.06*H,uYY.x+.14*H,ry), wh=smoothstep(uYY.y-.025*H,uYY.y+.05*H,ry);
+  vec3 piv=vec3(0.,uYY.x-uP0.w*smoothstep(.10*H,.52*H,uYY.x),0.);
+  mat3 R=podRot(vec3(uP0.x,uP0.z,uP0.y));
+  p=mix(p,R*(p-piv)+piv,wt); p.x+=uP1.w*wt;
+  vec3 nk=R*(vec3(0.,uYY.y-uP0.w*smoothstep(.10*H,.52*H,uYY.y),0.)-piv)+piv; nk.x+=uP1.w;
+  mat3 Rh=podRot(vec3(uP1.y,uP1.x,uP1.z));
+  return mix(p,Rh*(p-nk)+nk,wh);
 }
-// scene: THREE.Scene; origin: posisi dunia pusat podium; xs/tops: posisi X dan tinggi tiap blok (indeks 0 = juara 1); ids: id karakter per peringkat
+vec3 podNrm(vec3 n, float ry){
+  float H=uYY.z, wt=smoothstep(uYY.x-.06*H,uYY.x+.14*H,ry), wh=smoothstep(uYY.y-.025*H,uYY.y+.05*H,ry);
+  n=mix(n,podRot(vec3(uP0.x,uP0.z,uP0.y))*n,wt); n=mix(n,podRot(vec3(uP1.y,uP1.x,uP1.z))*n,wh); return normalize(n);
+}`;
+function patch(sh, U) {
+  sh.uniforms.uP0 = U.p0; sh.uniforms.uP1 = U.p1; sh.uniforms.uYY = U.yy;
+  let v = sh.vertexShader.replace('#include <common>', '#include <common>\n' + DECL);
+  if (v.includes('#include <defaultnormal_vertex>')) v = v.replace('#include <defaultnormal_vertex>', 'objectNormal = podNrm(objectNormal, position.y);\n#include <defaultnormal_vertex>');
+  if (v.includes('#include <morphtarget_vertex>')) v = v.replace('#include <morphtarget_vertex>', '#include <morphtarget_vertex>\ntransformed = podPos(transformed, position.y);');
+  sh.vertexShader = v;
+}
+function rig(model, minY, H) {
+  const U = { p0: { value: new THREE.Vector4() }, p1: { value: new THREE.Vector4() }, yy: { value: new THREE.Vector4(minY + .52 * H, minY + .845 * H, H, 0) } };
+  model.traverse(o => {
+    if (!o.isMesh) return; const arr = Array.isArray(o.material);
+    const ms = (arr ? o.material : [o.material]).map(m => { const c = m.clone(); c.onBeforeCompile = sh => patch(sh, U); c.customProgramCacheKey = () => 'podpose3'; return c; });
+    o.material = arr ? ms : ms[0];
+  });
+  return U;
+}
+
+const DELAY = [2.0, 1.2, 0.5];   // detik sampai karakter muncul: P3 -> P2 -> P1
+const YAW = [0, 0.26, -0.26];    // P2 (kiri) & P3 (kanan) menghadap sedikit ke tengah
+const easeOutBack = t => { const c1 = 1.70158, c3 = c1 + 1, u = t - 1; return 1 + c3 * u * u * u + c1 * u * u; };
+const POSES = ['juara', 'hormat', 'tunjuk', 'siap', 'silang'];
+
+let grp = null, figs = [], token = 0, GT = 0, burstFlag = false;
+export const takeBurst = () => { const b = burstFlag; burstFlag = false; return b; };   // true sekali saat juara 1 muncul (untuk ledakan confetti)
+export function clear() { token++; if (grp && grp.parent) grp.parent.remove(grp); grp = null; figs = []; GT = 0; burstFlag = false; }   // TIDAK dispose: geometri/tekstur dipakai bersama cache
+// origin: posisi dunia pusat podium; xs/tops: posisi X dan tinggi tiap blok (indeks 0 = juara 1); ids: id karakter per peringkat
 export function attach(scene, origin, xs, tops, ids) {
   clear(); const my = token; grp = new THREE.Group(); grp.position.copy(origin); scene.add(grp);
   ids.forEach((id, rank) => {
-    load(id).then(src => {
-      if (my !== token || !src || !grp) return;
-      const root = new THREE.Group(), model = src.clone(true); root.add(model);
+    load(id).then(d => {
+      if (my !== token || !d || !grp) return;
+      const root = new THREE.Group(), model = d.scene.clone(true); root.add(model);
       root.position.set(xs[rank], tops[rank], -0.25); root.scale.setScalar(0.001); root.visible = false; grp.add(root);
-      const metas = []; model.traverse(o => { if (o.isMesh && o.morphTargetInfluences && o.morphTargetDictionary) metas.push(o); });
-      const names = [...new Set(metas.flatMap(m => Object.keys(m.morphTargetDictionary)))];
-      const f = { rank, root, metas, names, w: {}, wv: {}, t: 0, ph: 0, step: 0, cur: SCRIPT[rank][0][0], baseY: tops[rank] };
-      for (const n of names) { f.w[n] = 0; f.wv[n] = 0; } figs.push(f);
+      const U = rig(model, d.minY, d.H), metas = [], idx = [];
+      model.traverse(o => { if (o.isMesh && o.morphTargetInfluences && o.morphTargetDictionary) metas.push(o); });
+      for (const m of metas) { const map = {}; for (const p of POSES) { const k = Object.keys(m.morphTargetDictionary).find(n => n.toLowerCase().includes(p)); if (k) map[p] = m.morphTargetDictionary[k]; } idx.push(map); }
+      figs.push({ rank, root, model, U, metas, idx, H: d.H, t: 0, popped: false, an: createAnimator(rank), baseY: tops[rank] });
     });
   });
 }
 export function update(dt) {
-  if (!figs.length) return; const sd = Math.min(dt, 0.04);
+  if (!figs.length) return; GT += dt;
   for (const f of figs) {
     f.t += dt; const lt = f.t - DELAY[f.rank]; if (lt < 0) { f.root.visible = false; continue; } f.root.visible = true;
     const pop = Math.min(1, lt / 0.6); f.root.scale.setScalar(Math.max(0.001, easeOutBack(pop)));
-    const seq = SCRIPT[f.rank]; f.ph += dt; if (f.ph >= seq[f.step][1]) { f.ph = 0; f.step = (f.step + 1) % seq.length; } f.cur = seq[f.step][0];
-    for (const n of f.names) { const tg = n === f.cur ? 1 : 0; f.wv[n] += ((tg - f.w[n]) * 90 - f.wv[n] * 13) * sd; f.w[n] = Math.max(0, f.w[n] + f.wv[n] * sd); if (f.w[n] === 0 && f.wv[n] < 0) f.wv[n] = 0; }
-    for (const m of f.metas) for (const n in m.morphTargetDictionary) m.morphTargetInfluences[m.morphTargetDictionary[n]] = f.w[n] || 0;
-    const cel = f.cur === 'juara', hop = pop >= 1 ? (f.rank === 0 ? 0.14 : 0.06) * Math.abs(Math.sin(lt * (cel ? 5.2 : 2.4))) * (cel ? 1 : 0.5) : 0;
-    f.root.position.y = f.baseY + hop; f.root.rotation.y = YAW[f.rank] + Math.sin(lt * 1.1 + f.rank * 1.7) * 0.12; f.root.rotation.z = Math.sin(lt * 1.9 + f.rank * 2) * 0.025;
+    if (pop >= 1 && !f.popped) { f.popped = true; f.an.land(.06); if (f.rank === 0) burstFlag = true; }
+    const P = f.an.step(dt, GT), H = f.H;
+    for (let i = 0; i < f.metas.length; i++) { const inf = f.metas[i].morphTargetInfluences, map = f.idx[i]; for (const p of POSES) if (map[p] !== undefined) inf[map[p]] = P[p]; }
+    f.U.p0.value.set(P.lean, P.side, P.twist, P.squash * H); f.U.p1.value.set(P.hy, P.hp, P.hr, P.sway * H);
+    f.root.position.y = f.baseY + (pop >= 1 ? P.hop : 0);
+    f.root.rotation.y = YAW[f.rank] + Math.sin(lt * .9 + f.rank * 1.7) * .05;
   }
 }
