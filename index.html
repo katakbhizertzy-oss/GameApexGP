@@ -94,7 +94,7 @@
   <li>Keluar lintasan = grip turun; rumput dan kerikil sangat licin. Menabrak dinding atau mobil lain merusak laju.</li>
   <li>Start dini kena penalti 5 detik. Keluar lintasan dengan keempat roda membatalkan lap.</li>
   <li>Keyboard/gamepad juga bisa: W/S, A/D, Q/E, C, R.</li></ul></div><div class="btn" data-go="main">Kembali</div></div></div>
- <div class="scr" id="s-pause"><div class="card"><h2>Jeda</h2><div class="btn pri" id="pResume">Lanjut</div><div class="btn pri hide" id="pQEnd">Selesai kualifikasi</div><div class="grid2"><div class="btn" id="pRestart">Ulang</div><div class="btn" id="pReplay">▶ Replay</div><div class="btn" data-go="setup">Setup</div><div class="btn" id="pCalib">Kalibrasi miring</div><div class="btn" id="pMenu">Menu utama</div></div></div></div>
+ <div class="scr" id="s-pause"><div class="card"><h2>Jeda</h2><div class="btn pri" id="pResume">Lanjut</div><div class="btn pri hide" id="pQEnd">Selesai kualifikasi</div><div class="grid2"><div class="btn" id="pRestart">Ulang</div><div class="btn" id="pReplay">▶ Replay</div><div class="btn" id="pPhoto">📷 Mode Foto</div><div class="btn hide" id="pGhost">👻 Ghost: NYALA</div><div class="btn" data-go="setup">Setup</div><div class="btn" id="pCalib">Kalibrasi miring</div><div class="btn" id="pMenu">Menu utama</div></div></div></div>
  <div class="scr" id="s-weekend"><div class="card"><h2 id="wkT">Akhir pekan</h2><div class="sub" id="wkSub"></div><div class="scroll" id="wkBody"></div><div class="foot"><div class="btn" id="wkExit">Keluar</div><div class="btn pri" id="wkGo">Mulai</div></div></div></div>
  <div class="scr" id="s-results"><div class="card"><h2 id="resT">Hasil balapan</h2><div class="scroll"><table id="resTab"></table></div><div class="foot"><div class="btn" id="rMenu">Menu utama</div><div class="btn pri" id="rAgain">Balapan lagi</div></div></div></div>
  <div class="scr" id="s-c"><div class="cwrap"><div id="cHead"></div><div class="cmid hide" id="cMid"></div><div class="cbody scroll" id="cBody"></div><div class="cnav hide" id="cNav"></div></div></div>
@@ -106,4 +106,4 @@
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
 <script>/* v10: buang service worker / cache lama yang bisa menyajikan versi usang */ try { navigator.serviceWorker && navigator.serviceWorker.getRegistrations().then(r => r.forEach(x => x.unregister())); window.caches && caches.keys().then(k => k.forEach(n => { if (!/^apexgp-glb-/.test(n)) caches.delete(n); })); /* v128: JANGAN hapus cache model (apexgp-glb-*) -> dulu SEMUA model diunduh ulang tiap buka game */ } catch (e) { }</script>
 <div class="scr clear" id="s-livery"></div>
-<script type="module" src="src/main.js?v=128"></script></body></html>
+<script type="module" src="src/main.js?v=129"></script></body></html>
