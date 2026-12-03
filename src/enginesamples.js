@@ -50,7 +50,8 @@ export function createVoice(AC, dest, opts = {}) {
   v.reset = (now = AC.currentTime) => { killLane(lanes.on, now); killLane(lanes.off, now); smp.gain.setTargetAtTime(0, now, 0.02); v.rpmS = null; v.aS = null; v.lastGear = null; v.blip = 0; v.fresh = false; };
   // c = mobil sim (rpm, thrS, gear, shiftT, ax, ay); sp = voiceSpec; o = { now, dt, brk, cock, dop, dist, maxRpm, base, synG }
   v.updateCar = (c, sp, o = {}) => {
-    const now = o.now != null ? o.now : AC.currentTime, dt = clamp(o.dt || 0.016, 0.001, 0.1), dop = o.dop || 1, thr = clamp(c.thrS || 0, 0, 1);
+    v.acc = (v.acc || 0) + (o.dt || 0.016); if (!v.fresh && v.acc < (o.minDt != null ? o.minDt : 0.028)) return;   // v129: perbarui paling sering ±35 Hz (beban penjadwalan audio turun >40%), dt akumulasi menjaga penghalusan rpm/gas tetap sama
+    const now = o.now != null ? o.now : AC.currentTime, dt = clamp(v.acc, 0.001, 0.1), dop = o.dop || 1, thr = clamp(c.thrS || 0, 0, 1);
     const g = c.gear; if (v.lastGear != null && g < v.lastGear && g > 0) v.blip = 0.14; v.lastGear = g; v.blip = Math.max(0, v.blip - dt);                // downshift -> blip gas singkat (lebih lembut dari v43)
     v.rpmS = (v.rpmS == null || v.fresh) ? c.rpm : v.rpmS + (c.rpm - v.rpmS) * (1 - Math.exp(-dt / 0.045));                                                // rpm dihaluskan (derau rpm sim tidak lagi membuat nada bergetar)
     const aT = Math.max(thr, v.blip > 0 ? 0.45 : 0); v.aS = (v.aS == null || v.fresh) ? aT : v.aS + (aT - v.aS) * (1 - Math.exp(-dt / 0.10));                // peralihan on/off tidak lagi "berkedip" mengikuti gas
@@ -69,7 +70,7 @@ export function createVoice(AC, dest, opts = {}) {
     } else {   // cadangan: sintesis lama (bank belum selesai dimuat / gagal)
       const cutHz = o.cock ? 900 + c.rpm * 0.15 : 2600 + c.rpm * 0.15; updateEngine(syn, sp, c.rpm, thr, now, 0.03, (o.dist ? cutHz * o.dist : cutHz), dop); syn.g.gain.setTargetAtTime(o.synG != null ? o.synG : 0.05, now, 0.05); smp.gain.setTargetAtTime(0, now, 0.03); v.mode = 'syn';
     }
-    v.fresh = false;
+    v.fresh = false; v.acc = 0;
   };
   v.dispose = () => { v.dead = true; const now = AC.currentTime; killLane(lanes.on, now); killLane(lanes.off, now); try { out.disconnect(); } catch (e) { } };
   return v;

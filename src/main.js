@@ -1,6 +1,9 @@
 import './glbgz.js?v=2'; // LITE: model .glb.gz + cache permanen
 import { initMultiplayer } from './multiplayer.js?v=2'; // MULTIPLAYER oleh @Zakhwaz
-import { loadLod, buildMap, bindVisual, makeController, setLevel } from './carlod.js?v=1'; // OPTIMASI mobil lawan (LOD + culling) oleh @Zakhwaz
+import { loadLod, buildMap, bindVisual, makeController, setLevel } from './carlod.js?v=1';
+import { GhostLap } from './ghost.js?v=1';
+import { initPhoto } from './photo.js?v=1';
+import { installAudioFix } from './audiofix.js?v=1'; // OPTIMASI mobil lawan (LOD + culling) oleh @Zakhwaz
 import * as THREE from 'three';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { Car, Track, P, G, LAYOUTS } from './sim.js';
@@ -23,7 +26,7 @@ import * as PC from './podiumchars.js?v=3';   // v125: karakter beranimasi di po
 import { initCareer } from './career/ui.js?v=126';
 import * as sfx from './career/sfx.js';
 import * as fxs from './fxsound.js?v=86'; import { createRadio } from './radio.js?v=86'; import { updateAwareness } from './awareness.js?v=79'; // v29
-import { createAudio3D } from './audio3d.js?v=102'; import { carPerf, engineSpec, statLine, voiceSpec } from './carspec.js?v=101'; import { calibratePerf, needsText } from './trackcal.js?v=86'; import { makeEngineNodes, updateEngine } from './enginesound.js?v=79'; import { createVoice } from './enginesamples.js?v=102'; // v43: suara mesin dari sampel // v23: audio kontekstual 3D (mesin lawan)
+import { createAudio3D } from './audio3d.js?v=103'; import { carPerf, engineSpec, statLine, voiceSpec } from './carspec.js?v=101'; import { calibratePerf, needsText } from './trackcal.js?v=86'; import { makeEngineNodes, updateEngine } from './enginesound.js?v=79'; import { createVoice } from './enginesamples.js?v=103'; // v43: suara mesin dari sampel // v23: audio kontekstual 3D (mesin lawan)
 import { lensUniforms, postFragment, postVertex, LensDrops } from './lensfx.js?v=79'; // v23: efek lensa (rintik air + motion blur)
 import { isSettled, rawFromRace, H as RH } from './career/runner.js';
 import { Recorder, ReplayPlayer } from './replay.js?v=86'; import { Director } from './director.js?v=86'; import { createAmbience } from './ambience.js?v=86'; import { createNightRain } from './nightrain.js?v=86'; import { updateGestures, clearGestures } from './gestures.js?v=86'; import { createDayFx, DAYGRADE } from './dayfx.js?v=87'; // v33
@@ -123,7 +126,7 @@ function applyShadows() { const g = GF[cfg.gfx], on = g.shadow > 0, was = R.shad
 // dikompilasi / diunggah ke GPU TIBA-TIBA di tengah balapan: (a) composer efek lensa (dulu dibuat telat saat mobil >140 km/j atau hujan), (b) geometri LOD lawan level 0/1/2,
 // (c) kru pit (tersembunyi -> tidak ikut compile), (d) sprite asap ban, (e) varian shader render-target. Kualitas grafis TIDAK diubah.
 const _nf = () => new Promise(r => { let d = 0; const f = () => { if (!d) { d = 1; r(); } }; try { requestAnimationFrame(f); } catch (e) { } setTimeout(f, 60); });
-async function warmUp() { let crewH = [], crewV = [], crewG = null, crewGV = false, sm0 = null, smV = false;
+async function warmUp() { let crewH = [], crewV = [], crewG = null, crewGV = false, sm0 = null, smV = false, gh = null, ghV = false;
   try { applyGfx(); if (postWanted && !composer) await setupPost();
     const P = f => loadUI(true, 'Menyiapkan grafik penuh…', f);
     if (!postWanted && !lensComp && !lensFail) { P(.05); await setupLens(); }           // composer lensa dibuat SEKARANG (bukan saat ngebut)
@@ -132,6 +135,7 @@ async function warmUp() { let crewH = [], crewV = [], crewG = null, crewGV = fal
     // objek tersembunyi dibuat terlihat sementara supaya ikut compile + unggah
     try { crewH = [...(crew.m || []), ...(crew.x || [])].map(e => e && e.holder).filter(Boolean); crewV = crewH.map(h => h.visible); crewH.forEach(h => { h.visible = true; }); crewG = crew.grp; crewGV = crewG.visible; crewG.visible = true; } catch (e) { crewH = []; }
     try { sm0 = smoke[0]; smV = sm0.visible; sm0.visible = true; } catch (e) { sm0 = null; }
+    try { gh = ghost.root; if (gh) { ghV = gh.visible; gh.visible = true; } } catch (e) { gh = null; }
     // 1) tekstur: diunggah bertahap (maks ±12 ms per giliran) -> tidak freeze panjang
     const tex = new Set(); scene.traverse(o => { if (o.isMesh) (Array.isArray(o.material) ? o.material : [o.material]).forEach(mt => { if (!mt) return; for (const k in mt) { const v = mt[k]; if (v && v.isTexture) tex.add(v); } }); });
     { const arr = [...tex]; let t0 = performance.now(), n = 0; for (const v of arr) { try { R.initTexture(v); } catch (e) { } n++; if (performance.now() - t0 > 12) { P(.15 + .35 * n / arr.length); await _nf(); t0 = performance.now(); } } }
@@ -147,7 +151,7 @@ async function warmUp() { let crewH = [], crewV = [], crewG = null, crewGV = fal
     for (let i = 0; i < 2; i++) { if (postWanted && composer) composer.render(0); else R.render(scene, cam); P(.88 + .04 * i); await _nf(); }
     if (!postWanted && lensComp) { try { lensComp.render(0); } catch (e) { } P(.96); await _nf(); }
   } catch (e) { showErr('warm-up: ' + (e.message || e)); }
-  finally { try { crewH.forEach((h, i) => { h.visible = crewV[i]; }); if (crewG) crewG.visible = crewGV; } catch (e) { } try { if (sm0) sm0.visible = smV; } catch (e) { }
+  finally { try { crewH.forEach((h, i) => { h.visible = crewV[i]; }); if (crewG) crewG.visible = crewGV; } catch (e) { } try { if (sm0) sm0.visible = smV; } catch (e) { } try { if (gh) gh.visible = ghV; } catch (e) { }
     fps = 60; qLow = qHi = 0; qAcc = 0; }   // jangan hitung stutter loading sebagai FPS rendah (cegah kualitas turun otomatis palsu di awal)
 }
 // culling frustum untuk mobil lawan (tak terlihat bila di belakang kamera/di luar bayangan) -> hemat vertex ratusan ribu segitiga
@@ -337,7 +341,7 @@ const RIV = { hemat: 3, rendah: 99, sedang: 99, tinggi: 99, ultra: 99, autentik:
 async function preloadRivals(ids) { const need = ids.filter(id => !ready.has(id) && !failed.has(id)); let done = 0, k = 0; const run = async id => { try { await loadModel(id); } catch (e) { failed.add(id); } done++; loadUI(true, 'Memuat lawan ' + done + '/' + need.length + '…', done / Math.max(1, need.length)); }; try { loadUI(true, 'Memuat lawan 0/' + need.length + '…', 0); await Promise.all([0, 1].map(async () => { while (k < need.length) await run(need[k++]); })); } finally { loadUI(false); } } /* paralel 2 jalur (dulu satu-satu) */
 function trimModels(keep) { const cap = (RIV[cfg.gfx] || 6) + 2; for (const id of [...ready.keys()]) { if (ready.size <= cap) break; if (keep.has(id) || id === pvId || id === pcar()) continue; unloadModel(id); } }
 let raceTok = 0; const rivalRoots = new Set(); // v28: token cegah startRace ganda (tap dua kali / restart) dan daftar akar visual lawan supaya tidak ada sisa balapan lama
-function clearRace() { crew.hide(); radio.reset(); nr.clear(); if (rp) { rp.el.remove(); rp = null; } rivalRoots.forEach(r => scene.remove(r)); rivalRoots.clear(); if (pvVis) pvVis.mood = 0; if (!race) return; race.entries.forEach(e => { if (!e.isPlayer && e.vis) { scene.remove(e.vis.proxy.root); if (e.vis.det) scene.remove(e.vis.det.root); } }); race = null; }
+function clearRace() { ghost.clear(); crew.hide(); radio.reset(); nr.clear(); if (rp) { rp.el.remove(); rp = null; } rivalRoots.forEach(r => scene.remove(r)); rivalRoots.clear(); if (pvVis) pvVis.mood = 0; if (!race) return; race.entries.forEach(e => { if (!e.isPlayer && e.vis) { scene.remove(e.vis.proxy.root); if (e.vis.det) scene.remove(e.vis.det.root); } }); race = null; }
 async function startRace(tt, o = {}) {
   carOverride = o.car || null; session = o.session || null; wkSess = o.wkSession || null; wkRace = !!o.weekend; dynS = 1; qLow = qHi = 0; pitSel = 0; lastOpts = [tt, o]; finishing = false; settleSkip = false; const tok = ++raceTok, tid = o.track || cfg.track;
   try { await ensure(pcar()); } catch (e) { showErr('model: ' + (e.message || e)); return; }
@@ -350,7 +354,7 @@ async function startRace(tt, o = {}) {
     if (tok !== raceTok || !race) return; mq.length = 0; trimModels(new Set(picked)); await preloadRivals(picked); if (tok !== raceTok || !race) return; await Promise.all(picked.map(prepLod)); if (tok !== raceTok || !race) return;
     race.entries.forEach(e => { if (e.isPlayer) return; const src = ready.get(e.carId); if (src) { try { const d = makeVisual(src, { hue: e.carId === pcar() ? e.prof.hue : 0, clone: true, driver: e.drvId }); d._lodParts = bindVisual(d.root, lodMaps.get(e.carId)); e.vis.proxy = e.vis.det = e.vis.cur = d; } catch (err) { showErr('model lawan: ' + err.message); } } scene.add(e.vis.cur.root); rivalRoots.add(e.vis.cur.root); }); applyCulling(); }
   Object.assign(L, { sec: [null, null, null], secStart: 0, prevIdx: player.idx, prevCross: 0, invalid: false, best: null, last: null, bestTrace: null, trace: new Float32Array(100) }); bt = { t: 0, prev: null, ov: {}, pb: {} };
-  loadUI(true, 'Menyiapkan grafik penuh…', .02); await warmUp(); loadUI(false); if (tok !== raceTok || !race) return;
+  await ghostSetup(tt); loadUI(true, 'Menyiapkan grafik penuh…', .02); await warmUp(); loadUI(false); if (tok !== raceTok || !race) return;
   mode = 'race'; camMode = 0; steer = 0; document.querySelectorAll('.scr').forEach(e => e.classList.remove('on')); $('settle').classList.add('hide'); $('hud').classList.remove('hide'); $('touch').classList.remove('hide'); $('bL').style.display = $('bR').style.display = cfg.control === 'gyro' ? 'none' : 'flex';
   $('board').classList.toggle('hide', tt); $('posbox').classList.toggle('hide', tt); $('go5').classList.toggle('hide', tt); $('lapof').textContent = tt ? '∞' : laps; $('posof').textContent = race.entries.length; gyro.off = gyro.raw; applyGfx(); lodT = 0; last = performance.now(); acc = 0; sfx.music(false);
   $('pQEnd').classList.toggle('hide', !((session && session.kind === 'quali') || wkSess)); $('bPit').style.display = '';   /* v126: NOLEH selalu ada (dulu ikut hilang saat race control mati) */ syncPitBtn(); $('flagbar').className = 'hide'; $('pitinfo').innerHTML = ''; $('pMenu').textContent = session ? 'KELUAR (TIDAK RESMI)' : 'MENU UTAMA';
@@ -399,19 +403,25 @@ function onQualiEnd() { if (finishing) return; finishing = true; if (wkSess) { w
 function closeSession() { mode = 'menu'; clearRace(); camMode = 4; session = null; carOverride = null; finishing = false; $('hud').classList.add('hide'); $('touch').classList.add('hide'); $('mirror').classList.add('hide'); $('settle').classList.add('hide'); }
 function exitSession() { const s = session; closeSession(); career.sessionExit(s); }
 function restartSession() { if (session) career.restart(session); else startRace(...lastOpts); }
-function pause() { if (mode !== 'race') return; if (MP && MP.active && MP.onPause()) return; mode = 'paused'; scr('pause'); keys.clear(); }
+function pause() { if (mode !== 'race') return; if (MP && MP.active && MP.onPause()) return; mode = 'paused'; scr('pause'); keys.clear(); { const gb = $('pGhost'); if (gb) { gb.classList.toggle('hide', !(race && race.cfg.timeTrial && ghost.on)); gb.textContent = '👻 Ghost: ' + (cfg.ghost === false ? 'MATI' : 'NYALA'); } } }
 $('pQEnd').addEventListener('click', () => { document.querySelectorAll('.scr').forEach(e => e.classList.remove('on')); onQualiEnd(); });
 $('settleSkip').addEventListener('click', () => { settleSkip = true; });
 $('pResume').addEventListener('click', () => { document.querySelectorAll('.scr').forEach(e => e.classList.remove('on')); mode = 'race'; last = performance.now(); });
+$('pPhoto').addEventListener('click', () => { if (race) photo.open(); });
+$('pGhost').addEventListener('click', () => { cfg.ghost = cfg.ghost === false; save(); $('pGhost').textContent = '👻 Ghost: ' + (cfg.ghost === false ? 'MATI' : 'NYALA'); });
 $('pRestart').addEventListener('click', () => restartSession()); $('pReplay').addEventListener('click', () => openReplay()); $('rpBtn').addEventListener('click', () => openReplay());
 function toMenu() { if (MP) MP.onToMenu(); mode = 'menu'; clearRace(); session = null; wkSess = null; carOverride = null; camMode = 4; $('hud').classList.add('hide'); $('touch').classList.add('hide'); $('mirror').classList.add('hide'); scr('main'); stage(null); sfx.music(false); if (ready.has(cfg.car) && pvId !== cfg.car) setPreview(cfg.car); }
 $('pMenu').addEventListener('click', () => session ? exitSession() : toMenu()); $('rMenu').addEventListener('click', toMenu); $('rAgain').addEventListener('click', () => startRace(false)); $('startRace').addEventListener('click', () => startRace(false));
 document.addEventListener('visibilitychange', () => { if (document.hidden) pause(); });
 const fmt = t => t == null ? '–' : `${(t / 60) | 0}:${(t % 60).toFixed(3).padStart(6, '0')}`;
+// ---------- v129: GHOST LAP (hanya Time Trial) ----------
+function ghostLap(E, fwd) { if (!ghost.on) return; try { ghost.flag = false; if (fwd && E.cross > 1 && !L.invalid && E.last > 0) ghost.finish(E.last); } catch (e) { } ghost.reset(); }
+async function ghostSetup(tt) { ghost.clear(); if (!tt || (MP && MP.active)) return; try { ghost.on = true; ghost.key = T.id + '|' + pcar(); ghost.reset(); await ghost.load(); const src = ready.get(pcar()); if (src) ghost.mount(scene, makeVisual(src, { clone: true, driver: cfg.driver })); if (ghost.best && cfg.ghost !== false) toast('👻 Ghost: ' + fmt(ghost.best.t), 2.6); } catch (e) { console.warn('ghost:', e); } }
+function ghostFrame(dt) { if (!ghost.on || !ghost.vis) return; const ok = race && race.cfg.timeTrial && cfg.ghost !== false; if (mode === 'race' && ok) { const E = race.player; ghost.tick(dt, E.cross >= 1 ? race.raceT - E.lapStart : 0, E.car, T); } else if (mode === 'paused' && ok) { /* beku saat jeda / mode foto */ } else ghost.hide(); }
 function lapLogic() { const E = race.player, i = E.car.idx, N = T.N, lt = E.cross >= 1 ? race.raceT - E.lapStart : 0;
-  if (E.cross !== L.prevCross) { const fwd = E.cross > L.prevCross; if (fwd && E.cross > 1 && !L.invalid) { L.last = E.last; if (!L.best || E.last < L.best) { L.best = E.last; L.bestTrace = L.trace.slice(); } if (E.last && (!(cfg.rec || (cfg.rec = {}))[T.id] || E.last < cfg.rec[T.id])) { cfg.rec[T.id] = E.last; save(); } } if (fwd && E.cross > 1) { toast(L.invalid ? 'Lap dibatalkan (batas lintasan)' : 'Lap ' + fmt(E.last), 2); radio.lap(E.last, E.best, race.rank(E), E.cross - 1, race.cfg.laps, L.invalid); } Object.assign(L, { sec: [null, null, null], secStart: 0, invalid: false, trace: new Float32Array(100), prevCross: E.cross }); }
+  if (E.cross !== L.prevCross) { const fwd = E.cross > L.prevCross; ghostLap(E, fwd); if (fwd && E.cross > 1 && !L.invalid) { L.last = E.last; if (!L.best || E.last < L.best) { L.best = E.last; L.bestTrace = L.trace.slice(); } if (E.last && (!(cfg.rec || (cfg.rec = {}))[T.id] || E.last < cfg.rec[T.id])) { cfg.rec[T.id] = E.last; save(); } } if (fwd && E.cross > 1) { toast(L.invalid ? 'Lap dibatalkan (batas lintasan)' : 'Lap ' + fmt(E.last) + (ghost.flag ? ' · 👻 ghost baru' : ''), 2); radio.lap(E.last, E.best, race.rank(E), E.cross - 1, race.cfg.laps, L.invalid); } Object.assign(L, { sec: [null, null, null], secStart: 0, invalid: false, trace: new Float32Array(100), prevCross: E.cross }); }
   if (E.cross >= 1) { const a = Math.floor(N / 3), b = Math.floor(2 * N / 3); if (L.prevIdx < a && i >= a && i < a + 20) { L.sec[0] = lt; L.secStart = lt; } if (L.prevIdx < b && i >= b && i < b + 20) { L.sec[1] = lt - L.secStart; L.secStart = lt; } L.trace[Math.floor(i / N * 100) % 100] = lt; }
-  L.prevIdx = i; L.limits = E.car.wd.every(d => Math.abs(d) > (T.real ? T.lim(E.car.idx, d) : Track.HW) + 0.1); if (L.limits && E.cross >= 1 && cfg.lapInvalid !== false) L.invalid = true; } // v29: opsi pengaturan 'keluar lintasan membatalkan lap'
+  if (ghost.on && E.cross >= 1) ghost.rec(lt, E.car); L.prevIdx = i; L.limits = E.car.wd.every(d => Math.abs(d) > (T.real ? T.lim(E.car.idx, d) : Track.HW) + 0.1); if (L.limits && E.cross >= 1 && cfg.lapInvalid !== false) L.invalid = true; } // v29: opsi pengaturan 'keluar lintasan membatalkan lap'
 function finishRace() { if (wkRace && wk) { wk.step = SESSIONS.length; try { localStorage.removeItem(WKKEY); } catch (e) { } } mode = 'results'; radio.finish(race.rank(race.player), race.entries.length); amb && cfg.ambFx !== false && amb.onFinish(race.rank(race.player) <= 3); const o = race.order(), w = o[0], N = T.N; $('resT').textContent = race.rank(race.player) === 1 ? 'Juara 1! 🏆'.replace(' 🏆', '') : 'Posisi ' + race.rank(race.player) + ' dari ' + o.length;
   $('resTab').innerHTML = '<tr><th>#</th><th>Pembalap</th><th>Waktu / selisih</th><th>Lap terbaik</th></tr>' + o.map((e, k) => { let t; if (e.finished) t = k === 0 ? fmt(e.finishT + e.pen) : '+' + ((e.finishT + e.pen) - (w.finishT + w.pen)).toFixed(3); else { const d = Math.floor((race.prog(w) - race.prog(e)) / N); t = d >= 1 ? '+' + d + ' lap' : 'masih balapan'; }
     return `<tr class="${e.isPlayer ? 'me' : ''}"><td>${k + 1}</td><td>${e.name}${e.pen ? ' (+' + e.pen + ' dtk)' : ''}</td><td>${t}</td><td>${fmt(e.isPlayer ? L.best : e.best)}</td></tr>`; }).join(''); if (!startPodium()) scr('results'); }
@@ -491,14 +501,18 @@ function hud() {
 
 // ---------- audio + tyre smoke ----------
 let AC, eng = {}, pv = null, pvWait = 0, pvWarned = false;
-function audioStart() { if (AC || !cfg.sound) return; try { AC = new AudioContext(); sfx.init(AC, cfg.vol); eng = makeEngineNodes(AC); pv = createVoice(AC, sfx.bus.eng, { syn: eng, limiter: true }); pv.setBank(voiceSpec(pcar()).bank);   // v43: eng = cadangan sintesis + peluit turbo
+function audioStart() { if (AC || !cfg.sound) return; try { installAudioFix(); AC = (() => { try { return new AudioContext({ latencyHint: 0.08 }); } catch (e) { return new AudioContext(); } })();   // v129: buffer audio sedikit lebih besar (anti underrun) + anti-banjir parameter sfx.init(AC, cfg.vol); eng = makeEngineNodes(AC); pv = createVoice(AC, sfx.bus.eng, { syn: eng, limiter: true }); pv.setBank(voiceSpec(pcar()).bank);   // v43: eng = cadangan sintesis + peluit turbo
   const nb = AC.createBuffer(1, AC.sampleRate * 2, AC.sampleRate), d = nb.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; const mk = (type, fq) => { const s = AC.createBufferSource(); s.buffer = nb; s.loop = true; const f = AC.createBiquadFilter(); f.type = type; f.frequency.value = fq; const g = AC.createGain(); g.gain.value = 0; s.connect(f); f.connect(g); g.connect(sfx.bus.fx); s.start(); return { f, g }; }; eng.tire = mk('bandpass', 1900); eng.wind = mk('lowpass', 700); eng.rain = mk('bandpass', 3200); } catch (e) { console.warn(e); }
-  try { a3d = createAudio3D(AC, scene, cam, sfx.bus.eng); } catch (e) { console.warn('audio 3D dimatikan:', e); a3d = null; } try { amb = createAmbience(AC, sfx.bus.fx, cam); } catch (e) { console.warn('suara sekitar dimatikan:', e); amb = null; } }
+  try { a3d = createAudio3D(AC, scene, cam, sfx.bus.eng, { cheap: cfg.gfx === 'hemat' || cfg.gfx === 'rendah' || cfg.gfx === 'sedang' }); } catch (e) { console.warn('audio 3D dimatikan:', e); a3d = null; } try { amb = createAmbience(AC, sfx.bus.fx, cam); } catch (e) { console.warn('suara sekitar dimatikan:', e); amb = null; } }
 let lastGear = null, bfT = 0, aLast = performance.now();
 const radio = createRadio({ ac: () => AC, dest: () => sfx.bus.fx, cfg: () => cfg, track: () => (T && T.name) || '' });
 // ===== v33: replay, kamera siaran, suara sekitar, malam-hujan, gestur =====
 const rec = new Recorder(90, 20), nr = createNightRain(scene), dayfx = createDayFx(scene, cam), dirLive = new Director(T); let amb = null, rp = null, rpFov = 70, rpScr = [], rpPrev = { cam: 2, hud: false, touch: false }, lastRk = 0, bcEl = null;
 const liveList = () => race.order().map(e => ({ car: e.car, name: e.name, isPlayer: e.isPlayer }));
+// ---------- v129: instance ghost + mode foto ----------
+const ghost = new GhostLap();
+const photo = initPhoto({ cam, canvas: R.domElement, sky, subjects: () => race ? race.entries.filter(e => e.isPlayer ? playerVis : (e.vis && e.vis.cur)).map(e => ({ name: e.isPlayer ? 'Mobil kamu' : (e.name || 'Lawan'), root: (e.isPlayer ? playerVis : e.vis.cur).root })) : [],
+  renderOnce: () => { if (postWanted && composer) composer.render(0); else if (lensOn && lensComp) lensComp.render(0); else R.render(scene, cam); }, setPR: p => setPR(p), getPR: () => pr, getRatio: () => R.getPixelRatio(), getExposure: () => R.toneMappingExposure, setExposure: v => { R.toneMappingExposure = v; }, onExit: () => scr('pause') });
 function openReplay() { if (MP && MP.active) { toast('Replay tidak tersedia di multiplayer', 1.6); return; } if (!race || rec.seconds < 3) { toast('Belum ada rekaman replay', 1.6); return; } rpScr = [...document.querySelectorAll('.scr.on')].map(e => e.id); rpPrev = { cam: camMode, hud: $('hud').classList.contains('hide'), touch: $('touch').classList.contains('hide'), mode }; mode = 'replay'; camMode = 2; document.querySelectorAll('.scr').forEach(e => e.classList.remove('on')); $('hud').classList.add('hide'); $('touch').classList.add('hide'); $('rpBtn').classList.add('hide'); rp = new ReplayPlayer(rec, T, e => e.isPlayer ? playerVis : e.vis && e.vis.cur, closeReplay); }
 function closeReplay() { rp = null; mode = rpPrev.mode === 'race' ? 'paused' : rpPrev.mode; camMode = rpPrev.cam; $('hud').classList.toggle('hide', rpPrev.hud); $('touch').classList.toggle('hide', rpPrev.touch); rpScr.forEach(id => $(id) && $(id).classList.add('on')); if (rpPrev.mode === 'race') scr('pause'); }
 function v33Frame(dt) {
@@ -628,7 +642,7 @@ function frame(now) {
     else if (mode === 'settle') { settleTick(); if (race) { for (const e of race.entries) { if (e.isPlayer) { playerVis.mood = e.finished ? 1 : 0; playerVis.update(e.car, dt); } else { e.vis.cur.mood = e.finished ? 1 : 0; if (!e.vis.cur.hidden) e.vis.cur.update(e.car, dt); } } lodT -= dt; if (lodT <= 0) { lodT = 0.3; lodUpdate(); } } }
     else if (mode === 'replay') { rpFov = rp ? rp.tick(dt, cam) : cfg.fov; }
     else if (mode === 'paused' || mode === 'results') { /* frozen */ }
-    stageUpdate(dt); updateCam(dt); if (race && race.entries) lodCtl.update(race.entries, dt, mode === 'race' || mode === 'settle'); v33Frame(dt); arena.update(tClock); smokeUpdate(dt); envFrame(dt); audioUpdate(); fxFrame(dt); R.setScissorTest(false); R.setViewport(0, 0, innerWidth, innerHeight); fN++; if (BOOST() && sun.castShadow && ++shF >= (MAKS() ? 3 : 2)) { sun.shadow.needsUpdate = true; shF = 0; }
+    ghostFrame(dt); stageUpdate(dt); updateCam(dt); if (photo.active) { photo.frame(dt); if (playerVis && playerVis.driver) playerVis.driver.visible = true; } if (race && race.entries) lodCtl.update(race.entries, dt, mode === 'race' || mode === 'settle'); v33Frame(dt); arena.update(tClock); smokeUpdate(dt); envFrame(dt); audioUpdate(); fxFrame(dt); R.setScissorTest(false); R.setViewport(0, 0, innerWidth, innerHeight); fN++; if (BOOST() && sun.castShadow && ++shF >= (MAKS() ? 3 : 2)) { sun.shadow.needsUpdate = true; shF = 0; }
     if (postWanted && composer) { if (postU) postU.uTime.value = tClock % 100; composer.render(dt); } else if (lensOn && lensComp) lensComp.render(dt); else R.render(scene, cam);
     if (mode === 'race' && cfg.mirror && !MAKS() && playerVis) { const w = innerWidth * .3, h = innerHeight * .13, x = innerWidth * .35, y = innerHeight - h - 6; playerVis.eyeWorld(tmp); mcam.position.copy(tmp); playerVis.tilt.getWorldQuaternion(qa); mcam.quaternion.copy(qa); mcam.aspect = w / h; mcam.updateProjectionMatrix(); R.setScissorTest(true); R.setViewport(x, y, w, h); R.setScissor(x, y, w, h); R.clearDepth(); { const dv = playerVis.driver, dvis = dv && dv.visible; if (dv) dv.visible = false; R.render(scene, mcam); if (dv) dv.visible = dvis; } /* v22: kamera spion di titik mata -> tanpa driver */ R.setScissorTest(false); R.setViewport(0, 0, innerWidth, innerHeight); }
     if ((mode === 'race' || mode === 'settle') && race && (!BOOST() || fN % (MAKS() ? 3 : 2) === 0)) hud();
