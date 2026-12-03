@@ -39,7 +39,7 @@ addEventListener('unhandledrejection', e => { const m = String(e.reason && e.rea
 
 // ---------- settings ----------
 const GF_KEYS = ['hemat', 'rendah', 'sedang', 'tinggi', 'ultra', 'autentik']; // v10: cfg.gfx tak dikenal (mis. dari versi lain) -> kembali ke default, bukan galat 'reading res'
-const DEF = { driver: 'senna', car: 'sf19', track: 'apex', rec: {}, gfx: 'tinggi', boost: 'off', tod: 'bawaan', weather: 'cerah', control: 'button', sound: true, shake: 1, mirror: false, lapInvalid: true, radio: 'suara', engFx: true, fov: 75, rules: true, autoGfx: true, laps: 3, diff: 'sedang', nAI: 11, slot: 5, field: 'mix', gyroInv: false, steerSens: 1, assistLvl: 1, asCorner: true, asSpeed: true, ctlSmooth: 1, autoFs: true, ambFx: true, nightFx: true, gestFx: true, dayFx: true, setup: { bias: .58, wingF: 5, wingR: 5, arb: .55, spring: 1.0, diff: .5, compound: 'medium', pressF: 22, pressR: 21, camberF: -3, camberR: -1.8, toeF: 0.1, rideF: 32, rideR: 38, damp: 1, brakeP: 100, fd: 100, engine: 'std', fuel: 60, tcLvl: 4, absLvl: 4 }, vol: { master: .9, music: .5, eng: .8, fx: .8, ui: .8 } };
+const DEF = { driver: 'senna', car: 'sf19', track: 'apex', rec: {}, gfx: 'tinggi', boost: 'off', tod: 'bawaan', weather: 'cerah', control: 'button', sound: true, shake: 1, mirror: false, lapInvalid: true, radio: 'suara', engFx: true, fov: 75, rules: true, autoGfx: true, laps: 3, diff: 'sedang', nAI: 11, slot: 5, field: 'mix', gyroInv: false, steerSens: 1, assistLvl: 1, asCorner: true, asSpeed: true, ctlSmooth: 1, autoFs: true, ambFx: true, nightFx: true, gestFx: true, dayFx: true, setup: { bias: .58, wingF: 5, wingR: 5, arb: .55, spring: 1.0, diff: .5, compound: 'medium', pressF: 22, pressR: 21, camberF: -3, camberR: -1.8, toeF: 0.1, rideF: 32, rideR: 38, damp: 1, brakeP: 100, fd: 100, engine: 'std', fuel: 60, tcLvl: 4, absLvl: 4 }, vol: { master: .9, music: .5, eng: .8, opp: .8, radio: .8, amb: .8, fx: .8, ui: .8 } };
 let cfg = { ...DEF }; try { const s = JSON.parse(localStorage.getItem('apex-cfg') || '{}'); cfg = { ...DEF, ...s, setup: { ...DEF.setup, ...(s.setup || {}) }, vol: { ...DEF.vol, ...(s.vol || {}) } }; } catch (e) { }
 if (!DRIVER_IDS.includes(cfg.driver)) cfg.driver = 'senna'; if (!GF_KEYS.includes(cfg.gfx)) cfg.gfx = DEF.gfx;
 // v128: pengguna BARU (belum ada setelan tersimpan) di HP lemah mulai dari 'sedang'. Pengguna lama / yang sudah memilih grafis tidak diubah.
@@ -510,8 +510,10 @@ function initBus() {   // v134: bus audio dibangun bertahap; kalau sfx.init gaga
     const v = { master: .9, music: .5, eng: .8, fx: .8, ui: .8, ...(cfg.vol || {}) };
     b.master.gain.value = v.master; b.music.gain.value = v.music * .5; b.eng.gain.value = v.eng; b.fx.gain.value = v.fx; b.ui.gain.value = v.ui;
   }
-  try { sfx.setVolumes(cfg.vol); } catch (e) { }
+  for (const k of ['opp', 'radio', 'amb']) if (!b[k]) { b[k] = AC.createGain(); b[k].connect(b.master); }   // v134b: bus terpisah mesin lawan / radio tim / kerumunan+pit
+  applyVol();
 }
+function applyVol() { try { sfx.setVolumes(cfg.vol); } catch (e) { } try { const b = sfx.bus, v = cfg.vol || {}; if (b.opp) { b.opp.gain.value = v.opp ?? .8; b.radio.gain.value = v.radio ?? .8; b.amb.gain.value = v.amb ?? .8; } } catch (e) { } }
 let audioTry = 0;
 function audioStart() {
   if (AC || !cfg.sound || audioTry >= 4) return; audioTry++;
@@ -526,10 +528,10 @@ function audioStart() {
     const nb = AC.createBuffer(1, AC.sampleRate * 2, AC.sampleRate), d = nb.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
     const mk = (type, fq) => { const s = AC.createBufferSource(); s.buffer = nb; s.loop = true; const f = AC.createBiquadFilter(); f.type = type; f.frequency.value = fq; const g = AC.createGain(); g.gain.value = 0; s.connect(f); f.connect(g); g.connect(sfx.bus.fx); s.start(); return { f, g }; };
     eng.tire = mk('bandpass', 1900); eng.wind = mk('lowpass', 700); eng.rain = mk('bandpass', 3200); });
-  try { a3d = createAudio3D(AC, scene, cam, sfx.bus.eng, { cheap: cfg.gfx === 'hemat' || cfg.gfx === 'rendah' || cfg.gfx === 'sedang' }); } catch (e) { console.warn('audio 3D dimatikan:', e); window.__audioErr = (window.__audioErr ? window.__audioErr + ' | ' : '') + 'a3d: ' + String(e && e.message || e); a3d = null; }
-  try { amb = createAmbience(AC, sfx.bus.fx, cam); } catch (e) { console.warn('suara sekitar dimatikan:', e); window.__audioErr = (window.__audioErr ? window.__audioErr + ' | ' : '') + 'amb: ' + String(e && e.message || e); amb = null; } }
+  try { a3d = createAudio3D(AC, scene, cam, sfx.bus.opp, { cheap: cfg.gfx === 'hemat' || cfg.gfx === 'rendah' || cfg.gfx === 'sedang' }); } catch (e) { console.warn('audio 3D dimatikan:', e); window.__audioErr = (window.__audioErr ? window.__audioErr + ' | ' : '') + 'a3d: ' + String(e && e.message || e); a3d = null; }
+  try { amb = createAmbience(AC, sfx.bus.amb, cam); } catch (e) { console.warn('suara sekitar dimatikan:', e); window.__audioErr = (window.__audioErr ? window.__audioErr + ' | ' : '') + 'amb: ' + String(e && e.message || e); amb = null; } }
 let lastGear = null, bfT = 0, aLast = performance.now();
-const radio = createRadio({ ac: () => AC, dest: () => sfx.bus.fx, cfg: () => cfg, track: () => (T && T.name) || '' });
+const radio = createRadio({ ac: () => AC, dest: () => sfx.bus.radio, cfg: () => cfg, track: () => (T && T.name) || '' });
 // ===== v33: replay, kamera siaran, suara sekitar, malam-hujan, gestur =====
 const rec = new Recorder(90, 20), nr = createNightRain(scene), dayfx = createDayFx(scene, cam), dirLive = new Director(T); let amb = null, rp = null, rpFov = 70, rpScr = [], rpPrev = { cam: 2, hud: false, touch: false }, lastRk = 0, bcEl = null;
 const liveList = () => race.order().map(e => ({ car: e.car, name: e.name, isPlayer: e.isPlayer }));
@@ -680,10 +682,8 @@ if (ALLL[cfg.track] && ALLL[cfg.track].real) { loadUI(true, 'Memuat peta sirkuit
 loadTrack(cfg.track, true); resize();
 const audioWake = () => { audioStart(); try { if (AC && AC.state !== 'running') AC.resume(); } catch (e) { } }; for (const ev of ['pointerdown', 'touchend', 'click', 'keydown']) addEventListener(ev, audioWake, { capture: true }); document.addEventListener('visibilitychange', () => { try { if (!document.hidden && AC && AC.state !== 'running') AC.resume(); } catch (e) { } }); window.__audioState = () => (AC ? AC.state : 'null') + (window.__audioErr ? ' err:' + window.__audioErr : '');
 
-// v133: PANEL DIAGNOSTIK AUDIO (kecil, pojok kiri bawah). Hapus nanti kalau suara sudah normal.
-{ const d = document.createElement('div'); d.id = 'adbg'; d.style.cssText = 'position:fixed;left:6px;bottom:2px;z-index:99;max-width:60vw;font:600 10px/1.25 monospace;color:#7CFF7C;background:rgba(0,0,0,.55);padding:2px 5px;border-radius:3px;pointer-events:none;white-space:pre-wrap'; document.body.appendChild(d); let lastE = ''; addEventListener('error', e => { lastE = String(e.message || e).slice(0, 80); }); addEventListener('unhandledrejection', e => { lastE = 'rej:' + String(e.reason && e.reason.message || e.reason).slice(0, 80); });
-  setInterval(() => { let t = 'AC:' + (AC ? AC.state : 'null') + ' snd:' + (cfg.sound ? 1 : 0) + ' master:' + (sfx.bus && sfx.bus.master ? sfx.bus.master.gain.value.toFixed(2) : '-') + ' vol:' + (cfg.vol ? [cfg.vol.master, cfg.vol.eng, cfg.vol.fx].join('/') : '-') + ' engG:' + (eng && eng.g ? 1 : 0) + ' bank:' + (pv ? (pv.bank ? 'ok' : 'none') : 'nopv') + ' mode:' + mode; if (window.__audioErr) t += '\nERR:' + window.__audioErr; if (lastE) t += '\nJS:' + lastE; d.textContent = t; }, 700); }
-document.querySelectorAll('input[data-vol]').forEach(i => { i.value = cfg.vol[i.dataset.vol] ?? .8; i.addEventListener('input', () => { cfg.vol[i.dataset.vol] = +i.value; save(); sfx.setVolumes(cfg.vol); }); });
+
+document.querySelectorAll('input[data-vol]').forEach(i => { i.value = cfg.vol[i.dataset.vol] ?? .8; i.addEventListener('input', () => { cfg.vol[i.dataset.vol] = +i.value; save(); applyVol(); }); });
 career = initCareer({ $, scr, loadUI, cfg, save, TRACKS, LAYOUTS, trackInfo, drawTrackMap, CARS, ready, fmt, sfx, stage, toMenu,
   ensure: async id => { await ensure(id); }, preview: async id => { await ensure(id); if (pvStale(id)) setPreview(id); }, startRace, closeSession, menuMode() { mode = 'menu'; camMode = 4; $('hud').classList.add('hide'); $('touch').classList.add('hide'); }, loadTrackFor: id => { if (T !== TRACKS[id]) loadTrack(id); }, orbitReset() { gv.dist = 6.2; gv.pitch = .17; gv.yaw = orbit; gv.vel = 0; gv.idle = 0; }, podiumReset() { pod.t = 0; }, podiumPrep: top3 => podiumPrep(top3) });
 // ===================== MULTIPLAYER (dibuat oleh @Zakhwaz) =====================

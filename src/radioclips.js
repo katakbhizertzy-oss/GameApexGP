@@ -17,7 +17,7 @@ export function createClipPlayer(env) {
   // ids = urutan klip kalimat (tanpa awalan). Mengembalikan durasi detik, atau 0 bila tidak ada yang bisa dimainkan.
   function play(ids, onEnd) {
     const AC = actx(); if (!AC || !ready()) return 0; const dest = adest(AC); const seq = ['f1-radio', ...ids].filter(n => buf[n]); if (seq.length < 2) return 0;
-    if (gAC !== AC) { gAC = AC; gain = null; } if (!gain) { gain = AC.createGain(); gain.connect(dest); } const cfg = env.cfg(); gain.gain.value = Math.min(1.4, ((cfg.vol && cfg.vol.fx) || 0.8) * 1.15);
+    if (gAC !== AC) { gAC = AC; gain = null; } if (!gain) { gain = AC.createGain(); gain.connect(dest); } const cfg = env.cfg(); gain.gain.value = 0.92;   // volume diatur bus radio (slider "Radio tim")
     if (AC.state === 'suspended') { try { AC.resume(); } catch (e) { } }
     let t = AC.currentTime + 0.03; const t0 = t; cur = [];
     seq.forEach((n, i) => { const s = AC.createBufferSource(); s.buffer = buf[n]; s.connect(gain); s.start(t); cur.push(s); t += buf[n].duration + (i === 0 ? 0.04 : 0.03); if (i === seq.length - 1) s.onended = () => onEnd && onEnd(); });
