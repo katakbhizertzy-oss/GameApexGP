@@ -24,7 +24,7 @@ import { padRead } from './gamepad.js?v=116'; import { createGarage } from './ga
 import { createChars, CHAR_INFO } from './charselect.js?v=113';
 import * as PC from './podiumchars.js?v=3';   // v125: karakter beranimasi di podium
 import { initCareer } from './career/ui.js?v=126';
-import * as sfx from './career/sfx.js';
+import * as sfx from './career/sfx.js?v=134';
 import * as fxs from './fxsound.js?v=86'; import { createRadio } from './radio.js?v=131'; import { updateAwareness } from './awareness.js?v=79'; // v29
 import { createAudio3D } from './audio3d.js?v=103'; import { carPerf, engineSpec, statLine, voiceSpec } from './carspec.js?v=101'; import { calibratePerf, needsText } from './trackcal.js?v=86'; import { makeEngineNodes, updateEngine } from './enginesound.js?v=79'; import { createVoice } from './enginesamples.js?v=103'; // v43: suara mesin dari sampel // v23: audio kontekstual 3D (mesin lawan)
 import { lensUniforms, postFragment, postVertex, LensDrops } from './lensfx.js?v=79'; // v23: efek lensa (rintik air + motion blur)
@@ -501,10 +501,33 @@ function hud() {
 
 // ---------- audio + tyre smoke ----------
 let AC, eng = {}, pv = null, pvWait = 0, pvWarned = false;
-function audioStart() { if (AC || !cfg.sound) return; try { installAudioFix(); AC = (() => { try { return new AudioContext({ latencyHint: 0.08 }); } catch (e) { return new AudioContext(); } })(); try { AC.resume && AC.resume(); } catch (e) { }   /* v129: buffer audio sedikit lebih besar (anti underrun) + anti-banjir parameter */
-  sfx.init(AC, cfg.vol); eng = makeEngineNodes(AC); pv = createVoice(AC, sfx.bus.eng, { syn: eng, limiter: true }); pv.setBank(voiceSpec(pcar()).bank);   // v43: eng = cadangan sintesis + peluit turbo
-  const nb = AC.createBuffer(1, AC.sampleRate * 2, AC.sampleRate), d = nb.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; const mk = (type, fq) => { const s = AC.createBufferSource(); s.buffer = nb; s.loop = true; const f = AC.createBiquadFilter(); f.type = type; f.frequency.value = fq; const g = AC.createGain(); g.gain.value = 0; s.connect(f); f.connect(g); g.connect(sfx.bus.fx); s.start(); return { f, g }; }; eng.tire = mk('bandpass', 1900); eng.wind = mk('lowpass', 700); eng.rain = mk('bandpass', 3200); } catch (e) { console.warn(e); window.__audioErr = String(e && e.message || e); }
-  try { a3d = createAudio3D(AC, scene, cam, sfx.bus.eng, { cheap: cfg.gfx === 'hemat' || cfg.gfx === 'rendah' || cfg.gfx === 'sedang' }); } catch (e) { console.warn('audio 3D dimatikan:', e); a3d = null; } try { amb = createAmbience(AC, sfx.bus.fx, cam); } catch (e) { console.warn('suara sekitar dimatikan:', e); amb = null; } }
+function initBus() {   // v134: bus audio dibangun bertahap; kalau sfx.init gagal/setengah jalan, bus dibuat ulang di sini (dulu satu kegagalan = mesin, efek, radio senyap selamanya)
+  const KEYS = ['music', 'eng', 'fx', 'ui'], b = sfx.bus;
+  try { sfx.init(AC, cfg.vol); } catch (e) { window.__audioErr = 'sfx.init: ' + String(e && e.message || e); }
+  if (!b.master || KEYS.some(k => !b[k])) {
+    b.master = AC.createGain(); b.master.connect(AC.destination);
+    for (const k of KEYS) { b[k] = AC.createGain(); b[k].connect(b.master); }
+    const v = { master: .9, music: .5, eng: .8, fx: .8, ui: .8, ...(cfg.vol || {}) };
+    b.master.gain.value = v.master; b.music.gain.value = v.music * .5; b.eng.gain.value = v.eng; b.fx.gain.value = v.fx; b.ui.gain.value = v.ui;
+  }
+  try { sfx.setVolumes(cfg.vol); } catch (e) { }
+}
+let audioTry = 0;
+function audioStart() {
+  if (AC || !cfg.sound || audioTry >= 4) return; audioTry++;
+  const step = (name, fn) => { try { fn(); return true; } catch (e) { console.warn('audio ' + name + ':', e); window.__audioErr = (window.__audioErr ? window.__audioErr + ' | ' : '') + name + ': ' + String(e && e.message || e); return false; } };
+  try { installAudioFix(); } catch (e) { }
+  let ctx = null; try { ctx = new AudioContext({ latencyHint: 0.08 }); } catch (e) { try { ctx = new AudioContext(); } catch (e2) { window.__audioErr = 'AudioContext: ' + String(e2 && e2.message || e2); return; } }
+  AC = ctx; try { AC.resume && AC.resume(); } catch (e) { }   // v129: buffer audio sedikit lebih besar (anti underrun) + anti-banjir parameter
+  if (!step('bus', () => initBus())) { try { AC.close(); } catch (e) { } AC = null; return; }   // bus gagal total -> coba lagi di sentuhan berikutnya
+  step('engine', () => { eng = makeEngineNodes(AC); });
+  step('voice', () => { pv = createVoice(AC, sfx.bus.eng, { syn: eng, limiter: true }); pv.setBank(voiceSpec(pcar()).bank); });   // v43: eng = cadangan sintesis + peluit turbo
+  step('noise', () => {
+    const nb = AC.createBuffer(1, AC.sampleRate * 2, AC.sampleRate), d = nb.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+    const mk = (type, fq) => { const s = AC.createBufferSource(); s.buffer = nb; s.loop = true; const f = AC.createBiquadFilter(); f.type = type; f.frequency.value = fq; const g = AC.createGain(); g.gain.value = 0; s.connect(f); f.connect(g); g.connect(sfx.bus.fx); s.start(); return { f, g }; };
+    eng.tire = mk('bandpass', 1900); eng.wind = mk('lowpass', 700); eng.rain = mk('bandpass', 3200); });
+  try { a3d = createAudio3D(AC, scene, cam, sfx.bus.eng, { cheap: cfg.gfx === 'hemat' || cfg.gfx === 'rendah' || cfg.gfx === 'sedang' }); } catch (e) { console.warn('audio 3D dimatikan:', e); window.__audioErr = (window.__audioErr ? window.__audioErr + ' | ' : '') + 'a3d: ' + String(e && e.message || e); a3d = null; }
+  try { amb = createAmbience(AC, sfx.bus.fx, cam); } catch (e) { console.warn('suara sekitar dimatikan:', e); window.__audioErr = (window.__audioErr ? window.__audioErr + ' | ' : '') + 'amb: ' + String(e && e.message || e); amb = null; } }
 let lastGear = null, bfT = 0, aLast = performance.now();
 const radio = createRadio({ ac: () => AC, dest: () => sfx.bus.fx, cfg: () => cfg, track: () => (T && T.name) || '' });
 // ===== v33: replay, kamera siaran, suara sekitar, malam-hujan, gestur =====
