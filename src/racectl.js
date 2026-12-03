@@ -15,7 +15,7 @@ export class RaceControl {
   pitOpen() { return this.mode !== 'red' && this.T.pitOK; }
   s(e) { const c = e.car, T = this.T, i = c.idx < 0 ? 0 : c.idx, al = (c.x - T.x[i]) * Math.sin(T.psi[i]) + (c.z - T.z[i]) * Math.cos(T.psi[i]); let s = i * T.ds + al; if (s > T.L / 2) s -= T.L; return s; }
   // ---- permintaan pit (pemain: tombol PIT; AI: strategi) ----
-  pitCall(e, compound) { if (!this.pitOpen() || e.out || e.finished || e.pit) return false; e.pitReq = compound || e.car.setup.compound; if (e.isPlayer) this.emit('radio', `Box, box. Ban ${COMP_NAME[e.pitReq]}.`, { key: 'pitcall', prio: true }); return true; }
+  pitCall(e, compound) { if (!this.pitOpen() || e.out || e.finished || e.pit) return false; e.pitReq = compound || e.car.setup.compound; if (e.isPlayer) this.emit('radio', `Box, box. Ban ${COMP_NAME[e.pitReq]}.`, { key: 'pitcall_' + e.pitReq, prio: true }); return true; }
   pitCancel(e) { if (e.pitReq && !e.pit) { e.pitReq = null; return true; } return false; }
   // ---- kontrol masukan per mobil, dipanggil dari Race.step ----
   shape(e, i, dt, go) {
@@ -50,7 +50,7 @@ export class RaceControl {
     const e0 = Math.atan2(px - c.x, pz - c.z) - c.psi, e = Math.atan2(Math.sin(e0), Math.cos(e0)), dl = Math.atan(2 * P.L * Math.sin(e) / Ld); c.setSteer(dl / (0.3 / (1 + (c.u / 45) ** 2))); }
   stopTime(e) { const wing = e.car.dmg.wing > 0.25 ? 2.6 : 0, base = e.isPlayer ? 2.5 : 2.1; return base + Math.random() * (e.isPlayer ? 0.7 : 0.9) + (Math.random() < 0.06 ? 2.5 : 0) + wing; } // jarang ada baut macet
   finishService(e) { const p = e.pit, c = e.car; if (e.isPlayer) this.r.fullService(e, p.next); else { c.freshTyres(p.next, 72); if (c.dmg.wing > 0) c.repairWing(); e.stops++; this.stats.stops++; } p.st = 'out';
-    if (e.isPlayer) this.emit('radio', `Ban ${COMP_NAME[p.next]} terpasang. Limiter, gas!`, { key: 'pitdone', prio: true }); }
+    if (e.isPlayer) this.emit('radio', `Ban ${COMP_NAME[p.next]} terpasang. Limiter, gas!`, { key: 'pitdone_' + p.next, prio: true }); }
   exitPit(e) { e.pit = null; e.pitReq = null; if (e.drv) { e.drv.off = e.car.d; e.drv.passT = 0; } e.out_ = false; }
   // ---- langkah utama per sub-step fisika ----
   step(dt, go) { const r = this.r, T = this.T; if (!go) return; this.t += dt; this.ordT -= dt; this.cool -= dt;
