@@ -22,7 +22,7 @@ import { CARS, PACKS, inPack, isSpecial, loadModel, unloadModel, ready, makeVisu
 import { createLiveryStudio, liveryForCar, attachWrapTo } from './livery-ui.js?v=100'; // v99: livery sendiri (UV penuh) oleh @Zakhwaz
 import { padRead } from './gamepad.js?v=116'; import { createGarage } from './garage.js?v=98'; // v35: garasi per tim // v34: Livery Studio
 import { createChars, CHAR_INFO } from './charselect.js?v=113';
-import * as PC from './podiumchars.js?v=3';   // v125: karakter beranimasi di podium
+import * as PC from './podiumchars.js?v=4';   // v125: karakter beranimasi di podium
 import { initCareer } from './career/ui.js?v=126';
 import * as sfx from './career/sfx.js?v=134';
 import * as fxs from './fxsound.js?v=86'; import { createRadio } from './radio.js?v=131'; import { updateAwareness } from './awareness.js?v=79'; // v29
@@ -389,7 +389,7 @@ function startPodium() {
       pod.t = 0; stage('podium', { c1: top3[0].team.c1, c2: top3[0].team.c2, top3 }); try { sfx.jingle('podium'); } catch (e) { }
       if (!podBar) { podBar = document.createElement('div'); podBar.style.cssText = 'position:fixed;left:50%;transform:translateX(-50%);bottom:calc(14px + env(safe-area-inset-bottom,0px));z-index:70;display:flex;flex-direction:column;align-items:center;gap:8px;font:700 13px system-ui,sans-serif;color:#f3f5f7;text-shadow:0 1px 4px #000;text-align:center'; document.body.appendChild(podBar); }
       podBar.innerHTML = '<div style="letter-spacing:.2em;font-size:11px;color:#ff6a5f">PODIUM</div><div>' + top3.map((d, i) => (i + 1) + '. ' + String(d.name).replace(/[<>&]/g, '')).join(' &nbsp;·&nbsp; ') + '</div><div id="podGo" style="padding:11px 26px;background:#e10600;color:#fff;border-radius:6px;font-weight:800;letter-spacing:.08em;cursor:pointer">LANJUT ▶</div>';
-      podBar.style.display = 'flex'; $('podGo').onclick = () => endPodium(); clearTimeout(podTO); podTO = setTimeout(() => { if (mode === 'menu' && stageKind === 'podium') endPodium(); }, 16000);
+      podBar.style.display = 'flex'; $('podGo').onclick = () => endPodium(); clearTimeout(podTO); podTO = setTimeout(() => { if (mode === 'menu' && stageKind === 'podium') endPodium(); }, 52000);
     }).catch(e => { console.warn('podium gagal:', e); endPodium(); });
     return true;
   } catch (e) { console.warn('podium gagal:', e); try { endPodium(true); } catch (x) { } return false; }
@@ -461,7 +461,7 @@ function updateCam0(dt) {
   if (v.driver) v.driver.visible = !(camMode === 0 && mode !== 'menu' && v === playerVis); // v22: kamera kokpit berada di dalam kepala driver -> sembunyikan
   if (mode === 'replay') { tf = rpFov; if (v && v.driver) v.driver.visible = true; }
   else if (mode === 'race' && lookBack && v === playerVis) { const sx = Math.sin(c.psi), cz = Math.cos(c.psi); cam.position.set(c.x + sx * 0.3, 1.2, c.z + cz * 0.3); cam.lookAt(c.x - sx * 40, 0.85, c.z - cz * 40); tf = 80; v.driver && (v.driver.visible = true); }
-  else if (mode === 'menu' && stageKind === 'podium') { pod.t += dt; const e3 = x => 1 - Math.pow(1 - Math.max(0, Math.min(1, x)), 3), k1 = e3(pod.t / 3.6), k2 = e3(pod.t / 4.5), a = 0.5 * (1 - k1) + 0.42 * Math.sin(pod.t * 0.28) * k1, rr = 7.7 + 4.6 * (1 - k1); cam.position.set(c.x + Math.sin(a) * rr, 1.25 + 0.95 * k2 + 0.12 * Math.sin(pod.t * 0.5) * k2, c.z + Math.cos(a) * rr); cam.lookAt(c.x, 1.3 + 0.4 * k2, c.z); tf = 50 - 4 * k1; }
+  else if (mode === 'menu' && stageKind === 'podium') { pod.t += dt; const fv = PC.cameraStep(cam, dt); if (fv != null) tf = fv; else { const e3 = x => 1 - Math.pow(1 - Math.max(0, Math.min(1, x)), 3), k1 = e3(pod.t / 3.6), k2 = e3(pod.t / 4.5), a = 0.5 * (1 - k1) + 0.42 * Math.sin(pod.t * 0.28) * k1, rr = 7.7 + 4.6 * (1 - k1); cam.position.set(c.x + Math.sin(a) * rr, 1.25 + 0.95 * k2 + 0.12 * Math.sin(pod.t * 0.5) * k2, c.z + Math.cos(a) * rr); cam.lookAt(c.x, 1.3 + 0.4 * k2, c.z); tf = 50 - 4 * k1; } }
   else if (mode === 'menu' && (cur === 'garage' || cur === 'livery' || stageKind === 'hub')) { if (!gPtr.size) { gv.yaw += gv.vel * dt; gv.vel *= Math.exp(-dt * 2.4); gv.idle += dt; if (cur !== 'livery' && gv.idle > 2.5) gv.yaw += 0.35 * dt * Math.min(1, (gv.idle - 2.5) / 1.5); } const rr = Math.cos(gv.pitch) * gv.dist; orbit = gv.yaw; const ly = (cur === 'driver' ? 0.95 : 0.55) + gv.py; if (cur === 'driver') chars.update(dt); const tx = c.x + Math.cos(gv.yaw) * gv.px, tz = c.z - Math.sin(gv.yaw) * gv.px; cam.position.set(tx + Math.sin(gv.yaw) * rr, ly + Math.sin(gv.pitch) * gv.dist, tz + Math.cos(gv.yaw) * rr); cam.lookAt(tx, ly, tz); tf = cur === 'driver' ? 38 : 42; }
   else if (mode === 'menu' || camMode === 4) { orbit += dt * 0.12; const rad = 9.5, hh = 2.6; cam.position.set(c.x + Math.sin(orbit) * rad, hh, c.z + Math.cos(orbit) * rad); cam.lookAt(c.x, 0.55, c.z); tf = 48; }
   else if (camMode === 13) { if (dirLive.T !== T) dirLive.setTrack(T); tf = dirLive.update(dt, liveList(), cam); } // v33: kamera siaran otomatis
