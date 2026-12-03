@@ -10,12 +10,13 @@ export function createRadio(env) {
   box.innerHTML = '<div style="color:#ff5a4d;font-size:.66rem;letter-spacing:.14em">TEAM RADIO</div><div></div>'; document.body.appendChild(box);
   const bag = createBag(), clips = createClipPlayer(env), q = []; let busy = false, cool = {}, S; const V = () => ({ track: env.track ? env.track() : '', left: S && S.left }); const L = (cat, v) => bag.msg(cat, { ...V(), ...v }) || { t: '', c: [] };
   const fresh = () => ({ started: false, rank: null, rankT: 0, t: 0, g: 3, last: false, hit: 0, w1: false, w2: false, fuel: false, chat: 0, chatLap: 0, grid: false, left: 0 });
-  S = fresh();
+  S = fresh(); const iv = setInterval(() => { if (env.ac()) { clips.preload(); clearInterval(iv); } }, 800);
   function next() { if (busy || !q.length) return; const m = q.shift(), cfg = env.cfg(); if (cfg.radio === 'off') { q.length = 0; return; } busy = true; box.lastChild.textContent = m.t; box.style.opacity = 1;
     const AC = env.ac(), dest = env.dest(), snd = !!(AC && dest && cfg.sound); let stat = null, fin = false, voiced = false;
     const done = () => { if (fin) return; fin = true; busy = false; if (stat) stat.stop(); if (snd && !voiced) { try { squelch(AC, dest, false); } catch (e) { } } setTimeout(() => { if (!busy) box.style.opacity = 0; }, 700); setTimeout(next, 350); };
     // mode suara: f1-radio (wajib, awalan) + klip kalimat. Tidak ada speechSynthesis.
     if (cfg.radio === 'suara' && snd && m.c.length) { clips.preload(); let d = 0; try { d = clips.play(m.c, done); } catch (e) { d = 0; } if (d > 0) { voiced = true; setTimeout(done, d * 1000 + 1500); return; } }
+    if (cfg.radio === 'suara' && m.c.length) box.lastChild.textContent = m.t + '  [mp3 belum siap: ' + (snd ? clips.stat() : 'sound mati/AC belum ada') + ']';
     if (snd) { try { squelch(AC, dest, true); stat = staticLoop(AC, dest); } catch (e) { } }
     setTimeout(done, 1200 + m.t.length * 65); }
   function say(key, text, cd = 10, prio = false) { if (env.cfg().radio === 'off') return; const m = typeof text === 'string' ? bag.vary(key, text, V()) : text; if (!m || !m.t) return; const now = performance.now() / 1000; if (cool[key] && now - cool[key] < cd) return; cool[key] = now; if (q.length >= 2) q.shift(); if (prio) q.unshift(m); else q.push(m); next(); }
