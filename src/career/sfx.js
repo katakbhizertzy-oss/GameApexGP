@@ -1,8 +1,9 @@
 // Original synthesized audio (WebAudio, no external assets): UI sounds, jingles and a calm career menu loop. Separate gain buses for master/music/engine/fx/ui.
 export const bus = {}; let AC = null, vol = { master: .9, music: .5, eng: .8, fx: .8, ui: .8 }, musicOn = false, timer = null, step = 0, nextT = 0, want = false;
-export function init(ac, v) {
-  if (AC) return; AC = ac; if (v) vol = { ...vol, ...v }; bus.master = AC.createGain(); bus.master.connect(AC.destination);
-  for (const k of ['music', 'eng', 'fx', 'ui']) { bus[k] = AC.createGain(); bus[k].connect(bus.master); } setVolumes(vol); if (want) music(true);
+export function init(ac, v) {   // v134: AC baru dianggap terpasang SETELAH seluruh bus jadi (dulu gagal di tengah = bus kosong selamanya)
+  if (AC && bus.master) return; if (v) vol = { ...vol, ...v };
+  const m = ac.createGain(); m.connect(ac.destination); const nb = {}; for (const k of ['music', 'eng', 'fx', 'ui']) { nb[k] = ac.createGain(); nb[k].connect(m); }
+  bus.master = m; Object.assign(bus, nb); AC = ac; setVolumes(vol); if (want) music(true);
 }
 export function setVolumes(v) { vol = { ...vol, ...v }; if (!AC) return; const t = AC.currentTime; bus.master.gain.setTargetAtTime(vol.master, t, .02); bus.music.gain.setTargetAtTime(vol.music * .5, t, .05); bus.eng.gain.setTargetAtTime(vol.eng, t, .02); bus.fx.gain.setTargetAtTime(vol.fx, t, .02); bus.ui.gain.setTargetAtTime(vol.ui, t, .02); }
 function tone(dest, f, t0, dur, type = 'sine', g = .2, f2 = null) { const o = AC.createOscillator(), a = AC.createGain(); o.type = type; o.frequency.setValueAtTime(f, t0); if (f2) o.frequency.exponentialRampToValueAtTime(f2, t0 + dur); a.gain.setValueAtTime(0.0001, t0); a.gain.exponentialRampToValueAtTime(g, t0 + .012); a.gain.exponentialRampToValueAtTime(0.0001, t0 + dur); o.connect(a); a.connect(dest); o.start(t0); o.stop(t0 + dur + .05); }
