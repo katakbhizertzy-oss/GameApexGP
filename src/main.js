@@ -10,7 +10,7 @@ import { Car, Track, P, G, LAYOUTS } from './sim.js';
 import { THEMES } from './themes.js';
 import { Race, DRIVERS } from './ai.js';
 import { Weekend, SESSIONS, strategyAdvice } from './weekend.js';
-import { COMP_NAME } from './strategy.js';
+import { COMP_NAME } from './strategy.js?v=130';
 import { bestFor } from './wxdyn.js';
 import { PitCrew } from './pitcrew.js?v=87';
 import { DriveAssist } from './assist.js?v=81';
@@ -25,7 +25,7 @@ import { createChars, CHAR_INFO } from './charselect.js?v=113';
 import * as PC from './podiumchars.js?v=3';   // v125: karakter beranimasi di podium
 import { initCareer } from './career/ui.js?v=126';
 import * as sfx from './career/sfx.js';
-import * as fxs from './fxsound.js?v=86'; import { createRadio } from './radio.js?v=86'; import { updateAwareness } from './awareness.js?v=79'; // v29
+import * as fxs from './fxsound.js?v=86'; import { createRadio } from './radio.js?v=130'; import { updateAwareness } from './awareness.js?v=79'; // v29
 import { createAudio3D } from './audio3d.js?v=103'; import { carPerf, engineSpec, statLine, voiceSpec } from './carspec.js?v=101'; import { calibratePerf, needsText } from './trackcal.js?v=86'; import { makeEngineNodes, updateEngine } from './enginesound.js?v=79'; import { createVoice } from './enginesamples.js?v=103'; // v43: suara mesin dari sampel // v23: audio kontekstual 3D (mesin lawan)
 import { lensUniforms, postFragment, postVertex, LensDrops } from './lensfx.js?v=79'; // v23: efek lensa (rintik air + motion blur)
 import { isSettled, rawFromRace, H as RH } from './career/runner.js';
@@ -674,7 +674,7 @@ function wxFrame(dt) { wxT -= dt; if (wxT > 0) return; wxT = 0.25; wxApply(false
 function raceHud(dt) { if (!race) return; const rc = race.rc, E = race.player;
   while (race.events.length) { const ev = race.events.shift();
     if (ev.type === 'flag') { toast(ev.text, 3.2); radio.say(ev.key || 'flag', ev.text, 3, true); if (/Hijau/.test(ev.text)) greenT = 3; }
-    else if (ev.type === 'penalty') { if (ev.player) { penBanner(ev.secs, ev.text.split(', ').slice(1).join(', ')); radio.say(ev.key || 'pen', 'Steward: tambah ' + ev.secs + ' detik. ' + ev.text.split(', ').slice(1).join(', '), 0, true); } }
+    else if (ev.type === 'penalty') { if (ev.player) { penBanner(ev.secs, ev.text.split(', ').slice(1).join(', ')); radio.say(ev.key || 'pen', 'Penalti ' + ev.secs + ' detik. ' + ev.text.split(', ').slice(1).join(', '), 0, true); } }
     else if (ev.type === 'dmg') { toast(ev.text, 2.8); dmgFlash = 1.2; navigator.vibrate?.([40, 30, 60]); }
     else if (ev.type === 'radio') radio.say(ev.key || 'r', ev.text, 8, !!ev.prio); }
   v31aHud(dt);

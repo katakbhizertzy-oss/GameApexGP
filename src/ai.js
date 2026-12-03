@@ -1,7 +1,7 @@
 // AI drivers + race management. Pure JS (no rendering) so it can be tested in Node.
 // v31: SERVIS BOX OTOMATIS - berhenti di zona hijau pit box (semua sirkuit/mode) = ban baru, perbaikan total, bahan bakar & ERS penuh.
 import { Car, Track, P, PIT } from "./sim.js";
-import { RaceControl } from "./racectl.js";
+import { RaceControl } from "./racectl.js?v=130";
 import { WeatherDyn, bestFor } from "./wxdyn.js";
 const clamp = (x, a, b) => Math.min(b, Math.max(a, x));
 const plans = new Map();

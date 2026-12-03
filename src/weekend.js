@@ -4,7 +4,7 @@
 import { Car } from './sim.js';
 import { Driver, DRIVERS, DIFF } from './ai.js';
 import { CAL } from './qualical.js';
-import { WEAR_LIM, COMP_NAME } from './strategy.js';
+import { WEAR_LIM, COMP_NAME } from './strategy.js?v=130';
 export const lapEst = d => { const T = d.T, N = T.N, v = Float64Array.from(d.plan, x => x * 0.96), acc = x => Math.min(11, 5.5e5 / (800 * Math.max(x, 10)));
   for (let it = 0; it < 2; it++) for (let i = 0; i < 2 * N; i++) { const a = i % N, b = (i + 1) % N; v[b] = Math.min(v[b], Math.sqrt(v[a] * v[a] + 2 * acc(v[a]) * T.ds)); }
   let t = 0; for (let i = 0; i < N; i++) t += T.ds / (0.5 * (v[i] + v[(i + 1) % N])); return t; };

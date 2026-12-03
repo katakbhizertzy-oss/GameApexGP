@@ -1,7 +1,7 @@
 // APEX GP v29 — RADIO TIM gaya F1: pesan dari engineer saat start, perubahan posisi, lap, lap terakhir, tabrakan, ban aus, jarak lawan. Teks muncul di layar; mode 'suara' membacakan lewat
 // speechSynthesis (id-ID) diapit bunyi squelch dan statis. cfg.radio = 'off' | 'teks' | 'suara'.
 import { squelch, staticLoop } from './fxsound.js?v=86';
-import { createBag } from './radiolines.js'; // v33: 250+ kalimat unik, kantong acak tanpa pengulangan
+import { createBag } from './radiolines.js?v=130'; // v33: 250+ kalimat unik, kantong acak tanpa pengulangan
 const pick = a => a[Math.random() * a.length | 0];
 const spoken = t => `${(t / 60) | 0} menit ${(t % 60).toFixed(1).replace('.', ',')} detik`;
 export function createRadio(env) {

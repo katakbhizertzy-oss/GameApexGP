@@ -1,7 +1,7 @@
 // APEX GP v30 — KENDALI BALAPAN: bendera kuning/merah, safety car, pit lane + pitstop, steward (batas lintasan, tabrakan, SC), kerusakan.
 // Modul murni (tanpa render) agar bisa diuji di Node. Dipasang oleh Race (ai.js) bila cfg.rules = true.
 import { Track, P, PIT } from './sim.js';
-import { aiPitCall, advise, fuelPlan, pickDry, COMP_NAME, maxWear } from './strategy.js';
+import { aiPitCall, advise, fuelPlan, pickDry, COMP_NAME, maxWear } from './strategy.js?v=130';
 import { bestFor } from './wxdyn.js';
 const clamp = (x, a, b) => Math.min(b, Math.max(a, x));
 const sm = t => { t = clamp(t, 0, 1); return t * t * (3 - 2 * t); };
@@ -15,7 +15,7 @@ export class RaceControl {
   pitOpen() { return this.mode !== 'red' && this.T.pitOK; }
   s(e) { const c = e.car, T = this.T, i = c.idx < 0 ? 0 : c.idx, al = (c.x - T.x[i]) * Math.sin(T.psi[i]) + (c.z - T.z[i]) * Math.cos(T.psi[i]); let s = i * T.ds + al; if (s > T.L / 2) s -= T.L; return s; }
   // ---- permintaan pit (pemain: tombol PIT; AI: strategi) ----
-  pitCall(e, compound) { if (!this.pitOpen() || e.out || e.finished || e.pit) return false; e.pitReq = compound || e.car.setup.compound; if (e.isPlayer) this.emit('radio', `Box, box. Masuk pit lap ini, ban ${COMP_NAME[e.pitReq]}.`, { key: 'pitcall', prio: true }); return true; }
+  pitCall(e, compound) { if (!this.pitOpen() || e.out || e.finished || e.pit) return false; e.pitReq = compound || e.car.setup.compound; if (e.isPlayer) this.emit('radio', `Box, box. Ban ${COMP_NAME[e.pitReq]}.`, { key: 'pitcall', prio: true }); return true; }
   pitCancel(e) { if (e.pitReq && !e.pit) { e.pitReq = null; return true; } return false; }
   // ---- kontrol masukan per mobil, dipanggil dari Race.step ----
   shape(e, i, dt, go) {
@@ -50,7 +50,7 @@ export class RaceControl {
     const e0 = Math.atan2(px - c.x, pz - c.z) - c.psi, e = Math.atan2(Math.sin(e0), Math.cos(e0)), dl = Math.atan(2 * P.L * Math.sin(e) / Ld); c.setSteer(dl / (0.3 / (1 + (c.u / 45) ** 2))); }
   stopTime(e) { const wing = e.car.dmg.wing > 0.25 ? 2.6 : 0, base = e.isPlayer ? 2.5 : 2.1; return base + Math.random() * (e.isPlayer ? 0.7 : 0.9) + (Math.random() < 0.06 ? 2.5 : 0) + wing; } // jarang ada baut macet
   finishService(e) { const p = e.pit, c = e.car; if (e.isPlayer) this.r.fullService(e, p.next); else { c.freshTyres(p.next, 72); if (c.dmg.wing > 0) c.repairWing(); e.stops++; this.stats.stops++; } p.st = 'out';
-    if (e.isPlayer) this.emit('radio', `Ban ${COMP_NAME[p.next]} terpasang. Batas kecepatan pit lane, lalu gas.`, { key: 'pitdone', prio: true }); }
+    if (e.isPlayer) this.emit('radio', `Ban ${COMP_NAME[p.next]} terpasang. Limiter, gas!`, { key: 'pitdone', prio: true }); }
   exitPit(e) { e.pit = null; e.pitReq = null; if (e.drv) { e.drv.off = e.car.d; e.drv.passT = 0; } e.out_ = false; }
   // ---- langkah utama per sub-step fisika ----
   step(dt, go) { const r = this.r, T = this.T; if (!go) return; this.t += dt; this.ordT -= dt; this.cool -= dt;
@@ -63,8 +63,8 @@ export class RaceControl {
       // pit: transisi dari 'req' ke 'in' di zona masuk
       if (e.pitReq && !e.pit && T.pitOK) { const s = this.s(e); if (s >= T.pit.ENTRY && s < T.pit.ENTRY + 45 && this.pitOpen()) { e.pit = { st: 'in', next: e.pitReq, t: 0, dur: 0, startOff: clamp(c.d * T.pit.side, -6, PIT.FAST) }; if (e.drv) e.drv.off = c.d; } }
       // batas lintasan (steward)
-      if (e.isPlayer && r.cfg.stewards !== false && this.mode === 'green') { const out = c.wd.every(d => Math.abs(d) > (T.real ? T.lim(c.idx, d) : Track.HW) + 0.1) && !T.inPit(c.idx) && !e.pit && c.speed > 8; if (out && !e.tlOn) { e.tl++; if (e.tl >= 3 && (e.tl - 3) % 3 === 0) this.penalize(e, 5, 'melewati batas lintasan berulang kali'); else if (e.isPlayer && e.tl <= 2) this.emit('radio', `Peringatan batas lintasan ${e.tl} dari 3.`, { key: 'tl' + e.tl, prio: true }); } e.tlOn = out; }
-      if (e.isPlayer && e.scSpd > 3 && this.mode === 'sc') { e.scSpd = 0; e.scCount = (e.scCount || 0) + 1; if (e.scCount >= 2) this.penalize(e, 5, 'ngebut di bawah safety car'); else this.emit('radio', 'Kamu terlalu cepat di bawah safety car. Turunkan kecepatan.', { key: 'scspd', prio: true }); } }
+      if (e.isPlayer && r.cfg.stewards !== false && this.mode === 'green') { const out = c.wd.every(d => Math.abs(d) > (T.real ? T.lim(c.idx, d) : Track.HW) + 0.1) && !T.inPit(c.idx) && !e.pit && c.speed > 8; if (out && !e.tlOn) { e.tl++; if (e.tl >= 3 && (e.tl - 3) % 3 === 0) this.penalize(e, 5, 'Track limit berulang'); else if (e.isPlayer && e.tl <= 2) this.emit('radio', `Peringatan batas lintasan ${e.tl} dari 3.`, { key: 'tl' + e.tl, prio: true }); } e.tlOn = out; }
+      if (e.isPlayer && e.scSpd > 3 && this.mode === 'sc') { e.scSpd = 0; e.scCount = (e.scCount || 0) + 1; if (e.scCount >= 2) this.penalize(e, 5, 'Ngebut di bawah SC'); else this.emit('radio', 'Kamu terlalu cepat di bawah safety car. Turunkan kecepatan.', { key: 'scspd', prio: true }); } }
     this.flagsAndIncidents(dt); this.modeStep(dt); this.aiDecisions(dt); }
   onLeaderLap(l) { const r = this.r; if (this.mode === 'sc') { this.scLaps--; if (this.scLaps === 1) this.emit('flag', 'Safety car masuk pit lane lap ini. Bersiap restart.', { key: 'scin', prio: true }); else if (this.scLaps <= 0) { this.mode = 'green'; this.yellow = [0, 0, 0]; this.emit('flag', 'Hijau! Balapan dilanjutkan.', { key: 'green', prio: true }); } } }
   flagsAndIncidents(dt) { const r = this.r, N = this.T.N; const y = [0, 0, 0]; let stopped = 0, leaderLastLap = (r.cfg.laps || 1) - (this.ord[0] ? this.ord[0].cross : 0) <= 0;
@@ -95,6 +95,6 @@ export class RaceControl {
     let guilty = null; if (Math.abs(al) > 1.2) guilty = al > 0 ? eb : ea; // tabrak dari belakang
     else { const toward = (x, y) => x.dd * Math.sign(y.car.d - x.car.d); const ta = toward(ea, eb), tb = toward(eb, ea); if (ta > 0.9 && ta > tb + 0.5) guilty = ea; else if (tb > 0.9 && tb > ta + 0.5) guilty = eb; }
     if (!guilty) { if (ea.isPlayer || eb.isPlayer) this.emit('radio', 'Kontak, steward menilai insiden balapan. Tidak ada tindakan.', { key: 'racinginc', prio: false }); return; }
-    this.penalize(guilty, sev > 12 ? 10 : 5, 'penyebab tabrakan'); }
+    this.penalize(guilty, sev > 12 ? 10 : 5, 'Penyebab tabrakan'); }
   damage(e, sev, front) { if (sev < 4.5) return; this.r.damageCar(e, sev, front, 0); }
 }

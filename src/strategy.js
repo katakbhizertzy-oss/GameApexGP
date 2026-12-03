@@ -28,13 +28,13 @@ export function fuelPlan(race, e) { const c = e.car, laps = race.cfg.laps || 1; 
 export function advise(race, e) {
   const c = e.car, rc = race.rc, laps = race.cfg.laps || 1, left = laps - e.cross + 1 - lapFrac(race, e), comp = c.setup.compound, wear = maxWear(c), out = [];
   if (!rc || e.pit || e.finished || e.out || e.cross < 1) return out;
-  if (c.dmg.wing > 0.3) out.push({ key: 'adv-wing', text: 'Sayap depan rusak. Box, box, box.', prio: true });
-  if (c.punct.some(p => p > 0.2) || c.dmg.leak.some(Boolean)) out.push({ key: 'adv-punct', text: 'Ban bocor! Box sekarang, jangan lanjut satu lap lagi.', prio: true });
+  if (c.dmg.wing > 0.3) out.push({ key: 'adv-wing', text: 'Sayap depan rusak. Box, box.', prio: true });
+  if (c.punct.some(p => p > 0.2) || c.dmg.leak.some(Boolean)) out.push({ key: 'adv-punct', text: 'Ban bocor! Box, box, sekarang.', prio: true });
   const wx = race.wx; if (wx) { const want = bestFor(wx.wet), cur = comp;
-    if (want && want !== cur && !(want === 'inter' && cur === 'wet')) out.push({ key: 'adv-wx', text: want === 'inter' ? 'Hujan mulai turun dan lintasan basah. Pertimbangkan ban Inter.' : 'Lintasan sangat basah. Kita butuh ban Wet.', prio: true });
-    else if (!want && (cur === 'inter' || cur === 'wet') && wx.wet < 0.2) out.push({ key: 'adv-dry', text: 'Lintasan mengering. Ban slick akan lebih cepat, pit lap ini.', prio: false });
-    else if (!want && wx.mode === 'rain' && wx.t < wx.t0 && wx.t > wx.t0 - 40) out.push({ key: 'adv-rain', text: 'Radar menunjukkan hujan dalam beberapa menit. Bersiap.', prio: false }); }
-  if (rc.mode === 'sc' && wear > 0.3 && left > 2.2 && rc.pitOpen()) out.push({ key: 'adv-sc', text: 'Safety car. Pit sekarang murah, box kalau mau ganti ban.', prio: true });
-  else if (wear > WEAR_LIM[comp] * 0.85 && left > 2) out.push({ key: 'adv-wear', text: `Ban ${COMP_NAME[comp]} aus ${Math.round(wear * 100)} persen. Jendela pit terbuka, tekan PIT.`, prio: false });
-  else if (wear < WEAR_LIM[comp] * 0.7 && left > 1.5 && e.burn && c.fuelKg < left * e.burn * 1.03) out.push({ key: 'adv-fuel', text: 'Bahan bakar tipis untuk sisa lap. Pakai mode mesin hemat.', prio: true });
+    if (want && want !== cur && !(want === 'inter' && cur === 'wet')) out.push({ key: want === 'inter' ? 'adv-wxi' : 'adv-wxw', text: want === 'inter' ? 'Hujan turun. Pikir ban Inter.' : 'Hujan deras. Butuh Wet.', prio: true });
+    else if (!want && (cur === 'inter' || cur === 'wet') && wx.wet < 0.2) out.push({ key: 'adv-dry', text: 'Lintasan kering. Slick lebih cepat.', prio: false });
+    else if (!want && wx.mode === 'rain' && wx.t < wx.t0 && wx.t > wx.t0 - 40) out.push({ key: 'adv-rain', text: 'Radar: hujan sebentar lagi.', prio: false }); }
+  if (rc.mode === 'sc' && wear > 0.3 && left > 2.2 && rc.pitOpen()) out.push({ key: 'adv-sc', text: 'SC. Pit murah, box kalau mau ganti ban.', prio: true });
+  else if (wear > WEAR_LIM[comp] * 0.85 && left > 2) out.push({ key: 'adv-wear', text: 'Ban aus. Window pit buka.', prio: false });
+  else if (wear < WEAR_LIM[comp] * 0.7 && left > 1.5 && e.burn && c.fuelKg < left * e.burn * 1.03) out.push({ key: 'adv-fuel', text: 'Bensin tipis. Mode hemat.', prio: true });
   return out; }
