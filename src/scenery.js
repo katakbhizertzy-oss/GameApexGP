@@ -6,7 +6,7 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { parseConfig, uniqueFiles, resolveVariants, normalizeBounds } from './scenery-core.js';
 export { matSpec, triScale } from './scenery-core.js';
 
-const DIR = 'models/scenery/', VER = 66, S = { cfg: null, files: new Map(), promise: null, loader: null };
+const BASE_ = String(window.APEX_ASSET_BASE || '').trim().replace(/\/*$/, '/'), DIR = 'models/scenery/', CFG_URL = (BASE_.length > 1 ? BASE_ + 'scenery/' : DIR) + 'trees.json', VER = 67, S = { cfg: null, files: new Map(), promise: null, loader: null };
 const withTimeout = (p, ms) => new Promise((res, rej) => { const t = setTimeout(() => rej(new Error('timeout')), ms); p.then(v => { clearTimeout(t); res(v); }, e => { clearTimeout(t); rej(e); }); });
 
 function extract(gltf) { // -> {parts:[{geo,map,color,leaf,alphaTest,doubleSided}], tris}
@@ -33,7 +33,7 @@ export function preloadTrees(onProgress, opts = {}) {
   if (S.promise) return S.promise;
   S.promise = (async () => {
     try {
-      const j = opts.config !== undefined ? opts.config : await withTimeout(fetch(DIR + 'trees.json?v=' + VER, { cache: 'no-store' }).then(r => { if (!r.ok) throw new Error('http ' + r.status); return r.json(); }), 8000);
+      const j = opts.config !== undefined ? opts.config : await withTimeout(fetch(CFG_URL + '?v=' + VER, { cache: 'no-store' }).then(r => { if (!r.ok) throw new Error('http ' + r.status); return r.json(); }), 8000);
       S.cfg = parseConfig(j);
     } catch (e) { S.cfg = null; console.warn('[scenery] trees.json tidak bisa dibaca, pohon prosedural dipakai:', e && e.message); return { ok: 0, failed: 0 }; }
     const files = uniqueFiles(S.cfg); let done = 0, ok = 0, bad = 0, i = 0; const ms = S.cfg ? S.cfg.settings.timeoutMs : 20000;
