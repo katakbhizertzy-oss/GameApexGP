@@ -1,4 +1,4 @@
-import { CLASS_ERA, CLASS_SPEC } from './classes.js?v=140';
+import { CLASS_ERA, CLASS_SPEC } from './classes.js?v=145';
 // APEX GP v28c — ATRIBUT TIAP MOBIL (kecepatan, aero, grip, rem) berdasarkan riwayat performa nyata + karakter suara mesin tiap mobil.
 // perf = dasar era x faktor tim (hasil klasemen konstruktor musim itu; 2026 = klasemen setelah GP Hungaria/Belanda). Dipakai Car.perf di sim.js (pw=tenaga, aero=downforce, grip=ban, brk=rem) dan
 // Driver.setPerf (AI mengerem/menikung sesuai kemampuan mobilnya). Mode karier/kejuaraan memakai sistem ratingnya sendiri (career/perf.js) dan TIDAK diubah.
