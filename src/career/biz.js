@@ -4,7 +4,7 @@
 // Tidak mengimpor engine.js (hindari impor melingkar): helper peringkat tim diberikan lewat objek `h`.
 import { rng } from './rules.js';
 import { TEAMS, team, RATING_KEYS, RATING_CAP } from './data.js';
-import { carPerf } from '../carspec.js?v=101';
+import { carPerf } from '../carspec.js?v=140';
 const clamp = (x, a, b) => Math.min(b, Math.max(a, x));
 const fail = error => ({ ok: false, error });
 export const PLAYER = 'player';

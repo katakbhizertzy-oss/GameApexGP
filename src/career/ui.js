@@ -5,7 +5,7 @@ import * as S from './stats.js';
 import * as P from './perf.js';
 import { createStore, SLOTS } from './store.js';
 import { composite } from './perf.js';
-import * as B from './biz.js'; import { renderBiz, actBiz, bizLine } from './bizui.js'; import * as CAL from '../trackcal.js'; import { statLine } from '../carspec.js?v=101'; // v33
+import * as B from './biz.js'; import { renderBiz, actBiz, bizLine } from './bizui.js'; import * as CAL from '../trackcal.js'; import { statLine } from '../carspec.js?v=140'; // v33
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const NAV = [['home', '🏠', 'Beranda'], ['cal', '📅', 'Kalender'], ['stand', '📊', 'Klasemen'], ['team', '🏁', 'Tim'], ['dev', '🔧', 'Pengembangan'], ['biz', '💼', 'Bisnis'], ['prof', '👤', 'Profil'], ['mkt', '📝', 'Kontrak'], ['stats', '📈', 'Statistik'], ['troph', '🏆', 'Trofi'], ['set', '⚙️', 'Setelan']];
 const STAGE_VIEWS = ['home', 'create', 'preview', 'grid'];
