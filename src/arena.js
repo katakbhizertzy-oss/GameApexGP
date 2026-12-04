@@ -446,6 +446,37 @@ export function buildArena(scene0, T, Q = {}, themeId = 'apex') {
       v.base.setMatrixAt(v.n, mm); v.base.setColorAt(v.n, tint.setRGB(.78 + rng() * .22, .8 + rng() * .2, .78 + rng() * .2)); v.n++; n++; }
     let tris = 0; for (const v of vars) tris += v.n * (v.k.tris || 300); const f = triScale(tris, (Q.treeTriBudget !== undefined ? Q.treeTriBudget : SV.settings.triBudget) * DENSE); // anggaran segitiga opsional (0 = mati)
     out.trees = []; for (const v of vars) { const c = Math.floor(v.n * f); for (const im of v.meshes) { im.count = c; im.instanceMatrix.needsUpdate = true; if (im.instanceColor) im.instanceColor.needsUpdate = true; im.userData.n = c; scene.add(im); out.trees.push(im); } }
+// v148: CULLING POHON DI CPU (struktur pohon GLB TIDAK diubah). Sebelumnya semua instance (ribuan pohon) digambar tiap frame, termasuk yang di belakang kamera dan di
+    // pass bayangan (frustumCulled = false). Sekarang instance disusun ulang tiap frame: [pohon dekat fokus bayangan][pohon lain yang terlihat kamera]. Pass bayangan hanya
+    // menggambar awalan "dekat" (count dipasang sebelum render, dikembalikan lewat onBeforeRender), pass utama menggambar semuanya yang lolos frustum (+ jarak/penipisan di Sedang/Tinggi).
+    // Ultra/Autentik: hanya frustum (FOV dilebarkan + margin) -> tampilan sama persis, tapi lebih ringan.
+    { const FR = new THREE.Frustum(), PM = new THREE.Matrix4(), VM = new THREE.Matrix4(), CC = new THREE.PerspectiveCamera(), sig = new Float32Array(20), st = { frac: 1, dist: 0, thin0: 0, thin1: 0, minKeep: 1, shadowR: 170, dirty: true };
+      const cv = vars.filter(v => v.n > 0).map(v => { const n = Math.floor(v.n * f), M0 = v.base.instanceMatrix.array, C0 = v.base.instanceColor ? v.base.instanceColor.array : null; let rxz = .5, hy = 1;
+        for (const im of v.meshes) { const g = im.geometry; if (!g.boundingBox) g.computeBoundingBox(); const b = g.boundingBox; rxz = Math.max(rxz, Math.hypot(Math.max(Math.abs(b.min.x), Math.abs(b.max.x)), Math.max(Math.abs(b.min.z), Math.abs(b.max.z)))); hy = Math.max(hy, b.max.y); }
+        const sM = M0.slice(0, n * 16), sC = C0 ? C0.slice(0, n * 3) : null, cx = new Float32Array(n), cy = new Float32Array(n), cz = new Float32Array(n), rd = new Float32Array(n), hv = new Float32Array(n);
+        for (let i = 0; i < n; i++) { const o = i * 16, sx = Math.hypot(sM[o], sM[o + 1], sM[o + 2]), sy = Math.hypot(sM[o + 4], sM[o + 5], sM[o + 6]), sz = Math.hypot(sM[o + 8], sM[o + 9], sM[o + 10]), hh = .5 * hy * sy;
+          cx[i] = sM[o + 12]; cy[i] = sM[o + 13] + hh; cz[i] = sM[o + 14]; rd[i] = Math.sqrt(hh * hh + Math.pow(rxz * Math.max(sx, sz), 2)) * 1.04 + .5; hv[i] = (i * .6180339887) % 1; }
+        const o = { v, n, sM, sC, cx, cy, cz, rd, hv, nVis: n, nNear: n };
+        for (const im of v.meshes) im.onBeforeRender = () => { if (im.count !== o.nVis) im.count = o.nVis; };   // pass utama selalu pakai jumlah penuh yang terlihat
+        return o; });
+      out.treeLOD = o => { Object.assign(st, o); st.dirty = true; };
+      out.cullTrees = (cam, foc, all) => { if (!cv.length) return; cam.updateMatrixWorld(); const e = cam.matrixWorld.elements; let same = !st.dirty && sig[16] === cam.fov && sig[17] === foc.x && sig[18] === foc.z && sig[19] === (all ? 1 : 0);
+        if (same) for (let k = 0; k < 16; k++) if (sig[k] !== e[k]) { same = false; break; } if (same) return;
+        for (let k = 0; k < 16; k++) sig[k] = e[k]; sig[16] = cam.fov; sig[17] = foc.x; sig[18] = foc.z; sig[19] = all ? 1 : 0; st.dirty = false;
+        VM.copy(cam.matrixWorld).invert(); CC.fov = cam.fov + 12; CC.aspect = cam.aspect; CC.near = cam.near; CC.far = cam.far; CC.updateProjectionMatrix(); PM.multiplyMatrices(CC.projectionMatrix, VM); FR.setFromProjectionMatrix(PM);
+        const pl = FR.planes, px = e[12], pz = e[14], fx = foc.x, fz = foc.z, nr2 = st.shadowR * st.shadowR, md = st.dist, t0 = st.thin0, t1 = st.thin1, mk = st.minKeep;
+        for (const c of cv) { const lim = Math.min(c.n, Math.floor(c.n * st.frac)), DM = c.v.base.instanceMatrix.array, DC = c.v.base.instanceColor ? c.v.base.instanceColor.array : null; let a = 0;
+          const put = i => { const s = i * 16, d = a * 16; for (let k = 0; k < 16; k++) DM[d + k] = c.sM[s + k]; if (DC && c.sC) { const s3 = i * 3, d3 = a * 3; DC[d3] = c.sC[s3]; DC[d3 + 1] = c.sC[s3 + 1]; DC[d3 + 2] = c.sC[s3 + 2]; } a++; };
+          for (let i = 0; i < lim; i++) { const dx = c.cx[i] - fx, dz = c.cz[i] - fz; if (dx * dx + dz * dz < nr2) put(i); }
+          const nNear = a;
+          for (let i = 0; i < lim; i++) { const dx0 = c.cx[i] - fx, dz0 = c.cz[i] - fz; if (dx0 * dx0 + dz0 * dz0 < nr2) continue;
+            if (!all) { let out_ = false; const x = c.cx[i], y = c.cy[i], z = c.cz[i], r = c.rd[i]; for (let p = 0; p < 6; p++) { const q = pl[p]; if (q.normal.x * x + q.normal.y * y + q.normal.z * z + q.constant < -r) { out_ = true; break; } } if (out_) continue; }
+            if (md > 0) { const dx = c.cx[i] - px, dz = c.cz[i] - pz, d = Math.sqrt(dx * dx + dz * dz); if (d > md) continue; if (t1 > t0 && d > t0 && c.hv[i] > 1 - Math.min(1, (d - t0) / (t1 - t0)) * (1 - mk)) continue; }
+            put(i); }
+          c.nVis = a; c.nNear = nNear; const upM = c.v.base.instanceMatrix, upC = c.v.base.instanceColor;
+          if (upM.clearUpdateRanges) { upM.clearUpdateRanges(); upM.addUpdateRange(0, Math.max(1, a * 16)); if (upC) { upC.clearUpdateRanges(); upC.addUpdateRange(0, Math.max(1, a * 3)); } } upM.needsUpdate = true; if (upC) upC.needsUpdate = true;
+          for (const im of c.v.meshes) im.count = nNear; } };   // awalan "dekat" dipakai pass bayangan; onBeforeRender mengembalikan ke nVis
+    }
     out.treeInfo = { source: 'glb', instances: Math.floor(n * f), tris: Math.round(tris * f), variants: vars.map(v => ({ file: v.k.file || null, type: v.k.type || null, n: Math.floor(v.n * f), tris: v.k.tris || null })) }; }
   else if (Q.trees > 0 && isApex) { const fol = new THREE.BufferGeometry(), A = new THREE.ConeGeometry(3.4, 7, 8).translate(0, 6.2, 0), B = new THREE.ConeGeometry(2.5, 6, 8).translate(0, 10.2, 0), C = new THREE.ConeGeometry(1.6, 5, 8).translate(0, 13.6, 0);
     const parts = [A, B, C], pos = [], nor = [], ix = []; let off = 0; for (const p of parts) { pos.push(...p.attributes.position.array); nor.push(...p.attributes.normal.array); ix.push(...Array.from(p.index.array, v => v + off)); off += p.attributes.position.count; }

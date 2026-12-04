@@ -17,7 +17,7 @@ import { PitCrew } from './pitcrew.js?v=87';
 import { DriveAssist } from './assist.js?v=81';
 import { themeFor, RainFX } from './weather.js';
 import { physicsFor, resolveEnv, autoTyre, WEATHERS, TODS } from './env.js';
-import { buildArena } from './arena.js?v=147'; import { REAL_LAYOUTS, REAL_IDS } from './realtracks.js'; import { buildRealArena, preloadReal, realCached, freeReal } from './realarena.js';
+import { buildArena } from './arena.js?v=148'; import { REAL_LAYOUTS, REAL_IDS } from './realtracks.js'; import { buildRealArena, preloadReal, realCached, freeReal } from './realarena.js';
 import { preloadTrees } from './scenery.js';
 import { CARS, PACKS, inPack, isSpecial, loadModel, unloadModel, ready, makeVisual, makeProxy, carQuality, setCoat, DRIVER_IDS, loadDriver, preferDriver } from './cars.js?v=146';
 import { createLiveryStudio, liveryForCar, attachWrapTo } from './livery-ui.js?v=100'; // v99: livery sendiri (UV penuh) oleh @Zakhwaz
@@ -62,7 +62,7 @@ const R = new THREE.WebGLRenderer({ canvas: $('view'), antialias: cfg.gfx !== 'h
 // v40: GPU kehabisan memori / konteks WebGL hilang (layar putih setelah ditinggal atau ganti mobil): izinkan pemulihan otomatis, dan muat ulang halaman bila tidak pulih.
 { let lostT = 0; const cv = $('view'); cv.addEventListener('webglcontextlost', e => { e.preventDefault(); clearTimeout(lostT); lostT = setTimeout(() => { try { location.reload(); } catch (x) { } }, 4000); }, false); cv.addEventListener('webglcontextrestored', () => { clearTimeout(lostT); }, false); }
 R.toneMapping = THREE.ACESFilmicToneMapping; R.toneMappingExposure = 1.05; R.shadowMap.type = THREE.PCFSoftShadowMap;
-const ANISO = () => LITE() ? 1 : (cfg.gfx === 'rendah' || cfg.gfx === 'sedang') ? 4 : Math.min(16, R.capabilities.getMaxAnisotropy()); // v128: tinggi+ tetap maksimum
+const ANISO = () => LITE() ? 1 : (cfg.gfx === 'rendah' || cfg.gfx === 'sedang') ? 4 : cfg.gfx === 'tinggi' ? Math.min(8, R.capabilities.getMaxAnisotropy()) : Math.min(16, R.capabilities.getMaxAnisotropy()); // v128: tinggi+ tetap maksimum
 const scene = new THREE.Scene();
 // langit prosedural (gradasi + cakram matahari + halo), dipakai juga untuk membuat peta lingkungan (pantulan cat mobil)
 const SKY_VS = 'varying vec3 vDir; void main(){ vDir = normalize(position); gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }';
@@ -157,12 +157,13 @@ async function warmUp() { let crewH = [], crewV = [], crewG = null, crewGV = fal
 }
 // culling frustum untuk mobil lawan (tak terlihat bila di belakang kamera/di luar bayangan) -> hemat vertex ratusan ribu segitiga
 function applyCulling() { if (!race) return; for (const e of race.entries) { if (!e.isPlayer && e.vis) e.vis.cur.root.traverse(o => { if (o.isMesh) o.frustumCulled = BOOST(); }); } }
-const TREE_DENSE = { tinggi: 2.0, ultra: 2.1, autentik: 2.2 }, TREE_TEX = { ultra: 1, autentik: 1 }; // v147: pohon +100% / +110% / +120% (hanya sirkuit biasa); tekstur pohon penuh hanya Ultra+ (lainnya 0,5)
+const TREE_DENSE = { tinggi: 1.85, ultra: 2.0, autentik: 2.2 }, TREE_TEX = { sedang: .4, ultra: 1, autentik: 1 }; // v148: kepadatan pohon Tinggi +85% / Ultra +100% / Autentik +120%; tekstur pohon Sedang .4, Tinggi .5 (default), Ultra+ penuh
+const TREE_LOD = { sedang: { dist: 700, thin0: 140, thin1: 450, minKeep: .4, shadowR: 130 }, tinggi: { dist: 1100, thin0: 240, thin1: 700, minKeep: .5, shadowR: 140 } }; // v148: jarak/penipisan pohon jauh (hanya Sedang/Tinggi); Ultra+ hanya frustum culling // v147: pohon +100% / +110% / +120% (hanya sirkuit biasa); tekstur pohon penuh hanya Ultra+ (lainnya 0,5)
 const arenaKey = () => GF[cfg.gfx].res * 10 + ((T && T.real) ? 0 : ({ tinggi: 1, ultra: 2, autentik: 3 }[cfg.gfx] || 0));
 function applyGfx() { const g = GF[cfg.gfx]; if (arena && arenaRes !== arenaKey()) { loadTrack(cfg.track, true); return; }
   if (composer && postMS !== wantMS()) { try { composer.dispose(); } catch (e) { } composer = null; postU = null; bloomP = null; }
   setCoat(!!g.aaa); fill.visible = !!g.aaa; if (scene.fog && theme) { const k = g.aaa ? 1.5 : g.lite ? .6 : 1; scene.fog.near = theme.fog.near * k; scene.fog.far = theme.fog.far * k; }
-  setPR(Math.max(LITE() ? .5 : 0, (MAKS() ? Math.min(g.pr, 2) : g.pr) * dynS)); cam.far = LITE() ? 2200 : 6000; cam.updateProjectionMatrix(); applyCulling(); (arena.trees || []).forEach((t, i) => t.count = Math.floor(treeMax[i] * g.trees)); applyShadows(); carQuality.paint = g.res >= 2; postWanted = g.post && !MAKS(); if (postWanted) setupPost().then(tunePost); tunePost(); $('mirror').classList.toggle('hide', !(cfg.mirror && !MAKS() && mode !== 'menu')); }
+  setPR(Math.max(LITE() ? .5 : 0, (MAKS() ? Math.min(g.pr, 2) : g.pr) * dynS)); cam.far = LITE() ? 2200 : 6000; cam.updateProjectionMatrix(); applyCulling(); if (arena.treeLOD) arena.treeLOD({ frac: g.trees, dist: 0, thin0: 0, thin1: 0, minKeep: 1, shadowR: 170, ...(TREE_LOD[cfg.gfx] || {}) }); else (arena.trees || []).forEach((t, i) => t.count = Math.floor(treeMax[i] * g.trees)); applyShadows(); carQuality.paint = g.res >= 2; postWanted = g.post && !MAKS(); if (postWanted) setupPost().then(tunePost); tunePost(); $('mirror').classList.toggle('hide', !(cfg.mirror && !MAKS() && mode !== 'menu')); }
 function loadTrack(id, force) { const want = GF[cfg.gfx].res; if (!force && arena && T === TRACKS[id] && arenaRes === arenaKey()) return;
   T = TRACKS[id] || TRACKS.apex; if (arena && arena !== noArena) arena.dispose(); arenaRes = arenaKey(); if (!T.real) freeReal();   // v118c: keluar dari sirkuit realistis = buang GLB-nya dari memori
   try { arena = T.real ? buildRealArena(scene, T, { res: want, aniso: ANISO(), cam }, T.layout.theme) : buildArena(scene, T, { trees: want >= 3 ? 2800 : 1400, dense: TREE_DENSE[cfg.gfx] || 0, treeTex: TREE_TEX[cfg.gfx] || 0.5, res: want, aniso: ANISO() }, T.layout.theme); } catch (e) { showErr('arena: ' + e.message); arena = noArena; }
@@ -578,7 +579,7 @@ let lensRain = 0, blurAmt = 0;
 // v23b: efek lensa di SEMUA gfx. Ultra/Autentik memakai composer penuh; gfx lain memakai composer minimal (tanpa bloom) yang dibuat hanya saat dibutuhkan (hujan / ngebut).
 async function setupLens() { if (lensComp || lensLoading || lensFail) return; lensLoading = true;
   try { const [a, b, d, e] = await Promise.all(['EffectComposer', 'RenderPass', 'OutputPass', 'ShaderPass'].map(n => import(`three/addons/postprocessing/${n}.js`)));
-    const cp = new a.EffectComposer(R, new THREE.WebGLRenderTarget(innerWidth, innerHeight, { type: THREE.HalfFloatType, samples: (cfg.gfx === 'hemat' || cfg.gfx === 'rendah') ? 0 : cfg.gfx === 'sedang' ? 2 : 4 })); cp.addPass(new b.RenderPass(scene, cam)); cp.addPass(new d.OutputPass()); // v128: tinggi+ tetap 4x
+    const cp = new a.EffectComposer(R, new THREE.WebGLRenderTarget(innerWidth, innerHeight, { type: THREE.HalfFloatType, samples: (cfg.gfx === 'hemat' || cfg.gfx === 'rendah') ? 0 : (cfg.gfx === 'sedang' || cfg.gfx === 'tinggi') ? 2 : 4 })); cp.addPass(new b.RenderPass(scene, cam)); cp.addPass(new d.OutputPass()); // v148: Tinggi 2x (RGBA16F x4 sampel melebihi tile memory GPU Mali -> drop FPS saat ngebut/hujan); Ultra+ tetap 4x
     const sp = new e.ShaderPass({ uniforms: { tDiffuse: { value: null }, uAmt: { value: 0 }, uSat: { value: 1 }, uCon: { value: 1 }, uCA: { value: 0 }, uGrain: { value: 0 }, uTime: { value: 0 }, uWarm: { value: 0 }, ...lensUniforms() }, vertexShader: postVertex, fragmentShader: postFragment });
     cp.addPass(sp); lensU2 = sp.uniforms; lensU2.uAsp.value = innerWidth / innerHeight; cp.setPixelRatio(R.getPixelRatio()); cp.setSize(innerWidth, innerHeight); lensComp = cp; }
   catch (err) { lensFail = true; console.warn('efek lensa (composer minimal) gagal, pakai tetes 2D:', err); } finally { lensLoading = false; } }
@@ -680,10 +681,10 @@ function frame(now) {
     else if (mode === 'settle') { settleTick(); if (race) { for (const e of race.entries) { if (e.isPlayer) { playerVis.mood = e.finished ? 1 : 0; playerVis.update(e.car, dt); } else { e.vis.cur.mood = e.finished ? 1 : 0; if (!e.vis.cur.hidden) e.vis.cur.update(e.car, dt); } } lodT -= dt; if (lodT <= 0) { lodT = 0.3; lodUpdate(); } } }
     else if (mode === 'replay') { rpFov = rp ? rp.tick(dt, cam) : cfg.fov; }
     else if (mode === 'paused' || mode === 'results') { /* frozen */ }
-    ghostFrame(dt); stageUpdate(dt); updateCam(dt); if (photo.active) { photo.frame(dt); if (playerVis && playerVis.driver) playerVis.driver.visible = true; } if (race && race.entries) lodCtl.update(race.entries, dt, mode === 'race' || mode === 'settle'); v33Frame(dt); arena.update(tClock); smokeUpdate(dt); envFrame(dt); audioUpdate(); fxFrame(dt); R.setScissorTest(false); R.setViewport(0, 0, innerWidth, innerHeight); fN++; if (BOOST() && sun.castShadow && ++shF >= (MAKS() ? 3 : 2)) { sun.shadow.needsUpdate = true; shF = 0; }
+    ghostFrame(dt); stageUpdate(dt); updateCam(dt); if (photo.active) { photo.frame(dt); if (playerVis && playerVis.driver) playerVis.driver.visible = true; } if (race && race.entries) lodCtl.update(race.entries, dt, mode === 'race' || mode === 'settle'); v33Frame(dt); arena.update(tClock); smokeUpdate(dt); envFrame(dt); audioUpdate(); fxFrame(dt); if (arena.cullTrees) arena.cullTrees(cam, sun.target.position, !!(cfg.mirror && !MAKS() && mode === 'race')); R.setScissorTest(false); R.setViewport(0, 0, innerWidth, innerHeight); fN++; if (BOOST() && sun.castShadow && ++shF >= (MAKS() ? 3 : 2)) { sun.shadow.needsUpdate = true; shF = 0; }
     if (postWanted && composer) { if (postU) postU.uTime.value = tClock % 100; composer.render(dt); } else if (lensOn && lensComp) lensComp.render(dt); else R.render(scene, cam);
     if (mode === 'race' && cfg.mirror && !MAKS() && playerVis) { const w = innerWidth * .3, h = innerHeight * .13, x = innerWidth * .35, y = innerHeight - h - 6; playerVis.eyeWorld(tmp); mcam.position.copy(tmp); playerVis.tilt.getWorldQuaternion(qa); mcam.quaternion.copy(qa); mcam.aspect = w / h; mcam.updateProjectionMatrix(); R.setScissorTest(true); R.setViewport(x, y, w, h); R.setScissor(x, y, w, h); R.clearDepth(); { const dv = playerVis.driver, dvis = dv && dv.visible; if (dv) dv.visible = false; R.render(scene, mcam); if (dv) dv.visible = dvis; } /* v22: kamera spion di titik mata -> tanpa driver */ R.setScissorTest(false); R.setViewport(0, 0, innerWidth, innerHeight); }
-    if ((mode === 'race' || mode === 'settle') && race && (!BOOST() || fN % (MAKS() ? 3 : 2) === 0)) hud();
+    if ((mode === 'race' || mode === 'settle') && race && (!(BOOST() || cfg.gfx === 'tinggi') || fN % (MAKS() ? 3 : 2) === 0)) hud(); // v148: HUD 30 Hz juga di Tinggi (DOM + minimap tiap frame cukup berat di HP)
     // v6: tidak ada penurunan resolusi otomatis (dulu pr turun terus tiap fps<38 dan tidak pernah naik lagi -> makin buram + layar hitam kedip saat canvas di-resize)
   } catch (e) { showErr(e.message + ' | ' + (e.stack || '').split('\n')[1]); mode = mode === 'race' ? 'paused' : mode; }
 }
@@ -706,7 +707,7 @@ try { MP = initMultiplayer({ $, scr, toast, loadUI, showErr, cfg, save, CARS, DR
 (async () => { try { loadUI(true, 'Memuat mobil…', 0); await loadModel(cfg.car, f => loadUI(true, null, f)); setPreview(cfg.car); } catch (e) { showErr('Gagal memuat model: ' + (e.message || e) + ' — jalankan lewat server HTTP dan pastikan folder models/ ada.'); } finally { loadUI(false); } })();
 // ===================== v30: HUD balapan, pit, cuaca dinamis, akhir pekan, kualitas otomatis =====================
 const PIT_SEQ = ['-', 'soft', 'medium', 'hard', 'inter', 'wet'], PIT_SHORT = { soft: 'S', medium: 'M', hard: 'H', inter: 'I', wet: 'W' };
-let pitSel = 0, greenT = 0, hudT = 0, wxT = 0, qAcc = 0, qLow = 0, qHi = 0, qToast = false;
+let pitSel = 0, greenT = 0, hudT = 0, wxT = 0, qAcc = 0, qLow = 0, qHi = 0, qToast = false, qUpT = -999, qBlockT = 0;
 function pitTap() { /* v31a: tombol PIT dihapus; servis = berhenti di zona hijau, pilih ban di layar */ }
 function syncPitBtn() { }
 function wxApply(force) { const w = race && race.wx; if (!w) return; if (force || w.catChanged) { envNow.weather = w.cat; applyTheme(themeId); } rain.set(w.rain > 0.02 ? Math.max(0.2, w.rain) : 0); if (arena && arena.setWet) arena.setWet(w.wet); }
@@ -759,8 +760,10 @@ function hideV31() { v31Vis = false; for (const id of ['pitsel', 'svcp', 'rearhu
 function v31aHud(dt) { v31Vis = true; if (dmgFlash > 0) dmgFlash -= dt; const at = $('astag'); if (at) { const tx = astag === 'R' ? 'AUTO REM' : astag === 'G' ? 'AUTO GAS' : ''; if (at.textContent !== tx) { at.textContent = tx; at.classList.toggle('hide', !tx); } }
   pitUI(); v31T -= dt; if (v31T > 0) return; v31T = 0.12; dmgHud(); rearHud(); }
 $('pitsel').addEventListener('pointerdown', e => { if (e.target.closest('.px')) { e.preventDefault(); race.cancelService(race.player); selKey = ''; $('pitsel').classList.add('hide'); toast('Servis dibatalkan', 1.2); return; } const b = e.target.closest('.pb'); if (!b) return; e.preventDefault(); pickTyre(b.dataset.c); });
-function adaptQ(dt) { if (cfg.autoGfx === false) return; qAcc += dt; if (qAcc < 1) return; qAcc = 0; if (fps < 40) { qLow++; qHi = 0; } else if (fps > 57) { qHi++; qLow = 0; } else { qLow = qHi = 0; }
-  if (qLow >= 3 && dynS > 0.56) { dynS = Math.max(0.55, dynS - 0.15); qLow = 0; applyGfx(); if (!qToast) { qToast = true; toast('Kualitas grafis disesuaikan otomatis (FPS rendah)', 2.5); } } else if (qHi >= 8 && dynS < 1) { dynS = Math.min(1, dynS + 0.15); qHi = 0; applyGfx(); } }
+// v148: kualitas otomatis mengejar 60 FPS (dulu baru bereaksi di bawah 40 FPS). Turun 0,1 per langkah bila FPS < 52 selama 2 dtk; naik lagi hanya bila stabil > 57 selama 10 dtk,
+// dan bila baru naik lalu turun lagi dalam 30 dtk, kenaikan ditahan 2 menit (anti bolak-balik + hitch resize). Batas bawah: Tinggi 0,62 (tetap tajam), lainnya 0,55.
+function adaptQ(dt) { if (cfg.autoGfx === false) return; qAcc += dt; if (qAcc < 1) return; qAcc = 0; const lo = cfg.gfx === 'tinggi' ? 0.62 : 0.55; if (fps < 52) { qLow++; qHi = 0; } else if (fps > 57) { qHi++; qLow = 0; } else { qLow = qHi = 0; }
+  if (qLow >= 2 && dynS > lo + 0.001) { dynS = Math.max(lo, dynS - 0.1); qLow = 0; if (tClock - qUpT < 30) qBlockT = tClock + 120; applyGfx(); if (!qToast) { qToast = true; toast('Kualitas grafis disesuaikan otomatis (FPS rendah)', 2.5); } } else if (qHi >= 10 && dynS < 1 && tClock > qBlockT) { dynS = Math.min(1, dynS + 0.1); qHi = 0; qUpT = tClock; applyGfx(); } }
 // ---- akhir pekan ----
 const WKKEY = 'apex-weekend';
 function wkSave() { try { localStorage.setItem(WKKEY, JSON.stringify(wk.toJSON())); } catch (e) { } }
