@@ -21,7 +21,7 @@ import { buildArena } from './arena.js'; import { REAL_LAYOUTS, REAL_IDS } from 
 import { preloadTrees } from './scenery.js';
 import { CARS, PACKS, inPack, isSpecial, loadModel, unloadModel, ready, makeVisual, makeProxy, carQuality, setCoat, DRIVER_IDS, loadDriver, preferDriver } from './cars.js?v=140';
 import { createLiveryStudio, liveryForCar, attachWrapTo } from './livery-ui.js?v=100'; // v99: livery sendiri (UV penuh) oleh @Zakhwaz
-import { padRead } from './gamepad.js?v=116'; import { createGarage } from './garage.js?v=140'; // v35: garasi per tim // v34: Livery Studio
+import { padRead } from './gamepad.js?v=116'; import { createGarage } from './garage.js?v=141'; // v35: garasi per tim // v34: Livery Studio
 import { createChars, CHAR_INFO } from './charselect.js?v=113';
 import * as PC from './podiumchars.js?v=5';   // v125: karakter beranimasi di podium
 import { initCareer } from './career/ui.js?v=126';
@@ -236,7 +236,7 @@ const lvs = createLiveryStudio({ $, gv, sfx, toast: (t, s) => (typeof toast === 
   enter: () => { stopReveal(); scr('livery'); gv.vel = 0; gv.idle = 0; }, leave: id => { cam.clearViewOffset(); if (ready.has(id)) setPreview(id); scr('garage'); gv.dist = 6.2; gv.pitch = 0.17; gv.yaw = orbit; }, setBoardMode: () => { } });
 // v40: cache model garasi dibatasi (3) supaya GPU/RAM HP tidak penuh saat berganti-ganti mobil; model yang sedang dipakai tidak pernah dibuang
 const trimGarage = keepId => { const keep = new Set([keepId, pvId, pcar()]); let n = ready.size; for (const id of [...ready.keys()]) { if (n <= 3) break; if (keep.has(id)) continue; unloadModel(id); n--; } };
-const garage = createGarage({ $, cfg, save, CARS, ready, loadModel, trim: trimGarage, setPreview, getPvVis: () => pvVis, stage, gv, sfx, scr, showErr, statLine, isSpecial, startReveal, stopReveal, getOrbit: () => orbit, getPsi: () => pvCar.psi, toast: (t, s) => toast(t, s), openLivery: () => lvs.open(), leaveGarage });
+const garage = createGarage({ $, cfg, save, CARS, applyClass, ready, loadModel, trim: trimGarage, setPreview, getPvVis: () => pvVis, stage, gv, sfx, scr, showErr, statLine, isSpecial, startReveal, stopReveal, getOrbit: () => orbit, getPsi: () => pvCar.psi, toast: (t, s) => toast(t, s), openLivery: () => lvs.open(), leaveGarage });
 for (const g of [$('s-garage'), $('s-c'), $('s-driver'), $('s-livery')]) { const pd = () => { const [a, b] = [...gPtr.values()]; return Math.hypot(a.x - b.x, a.y - b.y) || 1; };
   g.addEventListener('pointerdown', e => { if (g.id === 's-c' && !(stageKind === 'hub' && (e.target === g || e.target.classList.contains('cmid')))) return; if (e.target.closest('.btn,.hs,.gmodels,.gfrow,.gfil,.gstep,.ghints,.gtile,.ccard,.packs,.gcond,.chip,.lvpanel,.lvtop,.lvbar,.lvboard,.lvpal,.gteam,.gcam,.gempty,.gbot,.gtopbar,.ginfo')) return; gPtr.set(e.pointerId, { x: e.clientX, y: e.clientY, b: e.button, sh: e.shiftKey }); gMid = null; try { g.setPointerCapture(e.pointerId); } catch (_) { } gv.vel = 0; gv.idle = 0; gv.t = performance.now(); if (gPtr.size === 2) gPinch = pd(); });
   g.addEventListener('pointermove', e => { const p = gPtr.get(e.pointerId); if (!p) return; const dx = e.clientX - p.x, dy = e.clientY - p.y; p.x = e.clientX; p.y = e.clientY; gv.idle = 0;
