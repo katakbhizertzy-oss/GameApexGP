@@ -17,7 +17,7 @@ import { PitCrew } from './pitcrew.js?v=87';
 import { DriveAssist } from './assist.js?v=81';
 import { themeFor, RainFX } from './weather.js';
 import { physicsFor, resolveEnv, autoTyre, WEATHERS, TODS } from './env.js';
-import { buildArena } from './arena.js'; import { REAL_LAYOUTS, REAL_IDS } from './realtracks.js'; import { buildRealArena, preloadReal, realCached, freeReal } from './realarena.js';
+import { buildArena } from './arena.js?v=146'; import { REAL_LAYOUTS, REAL_IDS } from './realtracks.js'; import { buildRealArena, preloadReal, realCached, freeReal } from './realarena.js';
 import { preloadTrees } from './scenery.js';
 import { CARS, PACKS, inPack, isSpecial, loadModel, unloadModel, ready, makeVisual, makeProxy, carQuality, setCoat, DRIVER_IDS, loadDriver, preferDriver } from './cars.js?v=146';
 import { createLiveryStudio, liveryForCar, attachWrapTo } from './livery-ui.js?v=100'; // v99: livery sendiri (UV penuh) oleh @Zakhwaz
@@ -163,7 +163,7 @@ function applyGfx() { const g = GF[cfg.gfx]; if (arena && arenaRes !== g.res) { 
   setPR(Math.max(LITE() ? .5 : 0, (MAKS() ? Math.min(g.pr, 2) : g.pr) * dynS)); cam.far = LITE() ? 2200 : 6000; cam.updateProjectionMatrix(); applyCulling(); (arena.trees || []).forEach((t, i) => t.count = Math.floor(treeMax[i] * g.trees)); applyShadows(); carQuality.paint = g.res >= 2; postWanted = g.post && !MAKS(); if (postWanted) setupPost().then(tunePost); tunePost(); $('mirror').classList.toggle('hide', !(cfg.mirror && !MAKS() && mode !== 'menu')); }
 function loadTrack(id, force) { const want = GF[cfg.gfx].res; if (!force && arena && T === TRACKS[id] && arenaRes === want) return;
   T = TRACKS[id] || TRACKS.apex; if (arena && arena !== noArena) arena.dispose(); arenaRes = want; if (!T.real) freeReal();   // v118c: keluar dari sirkuit realistis = buang GLB-nya dari memori
-  try { arena = T.real ? buildRealArena(scene, T, { res: want, aniso: ANISO(), cam }, T.layout.theme) : buildArena(scene, T, { trees: want >= 3 ? 2800 : 1400, res: want, aniso: ANISO() }, T.layout.theme); } catch (e) { showErr('arena: ' + e.message); arena = noArena; }
+  try { arena = T.real ? buildRealArena(scene, T, { res: want, aniso: ANISO(), cam }, T.layout.theme) : buildArena(scene, T, { trees: want >= 3 ? 2800 : 1400, dense: ['tinggi', 'ultra', 'autentik'].includes(cfg.gfx), res: want, aniso: ANISO() }, T.layout.theme); } catch (e) { showErr('arena: ' + e.message); arena = noArena; }
   treeMax = (arena.trees || []).map(t => t.count); applyTheme(T.layout.theme); buildMinimap(); { const i = T.N - 4; pvCar.reset(T.x[i], T.z[i], T.psi[i]); pvCar.cmp = [0, 0, 0, 0]; if (pvVis) pvVis.update(pvCar, 0); chase.set(pvCar.x, 3, pvCar.z); } applyGfx(); }
 
 // ---------- screens ----------
