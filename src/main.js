@@ -22,7 +22,7 @@ import { CARS, PACKS, inPack, isSpecial, loadModel, unloadModel, ready, makeVisu
 import { createLiveryStudio, liveryForCar, attachWrapTo } from './livery-ui.js?v=100'; // v99: livery sendiri (UV penuh) oleh @Zakhwaz
 import { padRead } from './gamepad.js?v=116'; import { createGarage } from './garage.js?v=98'; // v35: garasi per tim // v34: Livery Studio
 import { createChars, CHAR_INFO } from './charselect.js?v=113';
-import * as PC from './podiumchars.js?v=4';   // v125: karakter beranimasi di podium
+import * as PC from './podiumchars.js?v=5';   // v125: karakter beranimasi di podium
 import { initCareer } from './career/ui.js?v=126';
 import * as sfx from './career/sfx.js?v=134';
 import * as fxs from './fxsound.js?v=86'; import { createRadio } from './radio.js?v=131'; import { updateAwareness } from './awareness.js?v=79'; // v29

@@ -6,8 +6,8 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { CHAR_INFO } from './charselect.js?v=113';
-import { createAnimator, START, EVENTS, eventAt, locoParams, loco } from './podiumanim.js?v=2';
-import { createDirector } from './podiumcam.js?v=1';
+import { createAnimator, START, EVENTS, eventAt, locoParams, loco } from './podiumanim.js?v=3';
+import { createDirector } from './podiumcam.js?v=2';
 
 const loader = new GLTFLoader(), cache = new Map();
 function load(id) {
@@ -101,16 +101,17 @@ export function attach(scene, origin, xs, tops, ids) {
     });
   });
 }
+let dtS = 1 / 60;
 export function update(dt) {
-  dt = Math.min(dt, 0.1); GT += dt; if (!grp) return;
+  dt = Math.min(dt, 0.1); GT += dt; dtS += (Math.min(dt, .05) - dtS) * .25; const sdt = dtS;   // v137: dt dihaluskan untuk pegas/animator (frame time HP tidak rata) if (!grp) return;
   const ei = eventAt(GT); if (ei !== lastEv) { if (ei >= 0 && EVENTS[ei].burst) burstFlag = true; lastEv = ei; }
   for (const f of figs) {
     const lt = GT - START[f.rank]; if (lt < 0) { f.root.visible = false; continue; } f.root.visible = true;
     const L = loco(f.rank, lt, f.lp), H = f.H; let P, yaw;
-    if (L.phase !== 'done') { P = f.an.stepLoco(dt, GT, L.ch); f.root.position.set(L.x, L.y, L.z); yaw = L.yaw; f.flipG.rotation.x = 0; }
+    if (L.phase !== 'done') { P = f.an.stepLoco(sdt, GT, L.ch); f.root.position.set(L.x, L.y, L.z); yaw = L.yaw; f.flipG.rotation.x = 0; }
     else {
       if (!f.landed) { f.landed = true; f.an.land(0.12); if (f.rank === 0) burstFlag = true; }   // hentakan tekuk lutut saat mendarat
-      P = f.an.step(dt, GT); f.root.position.set(f.lp.fx + P.ox, f.lp.top + P.hop, f.lp.fz + P.oz);
+      P = f.an.step(sdt, GT); f.root.position.set(f.lp.fx + P.ox, f.lp.top + P.hop, f.lp.fz + P.oz);
       yaw = YAW[f.rank] + Math.sin(lt * .9 + f.rank * 1.7) * .05 + P.spin; f.flipG.rotation.x = P.flip;
     }
     for (let i = 0; i < f.metas.length; i++) { const inf = f.metas[i].morphTargetInfluences, map = f.idx[i]; for (const p of POSES) if (map[p] !== undefined) inf[map[p]] = P[p]; }

@@ -1,7 +1,7 @@
 // APEX GP v136 — SUTRADARA KAMERA PODIUM (murni matematika, tanpa three.js).
 // Urutan: panorama kosong -> ikuti P3 berjalan masuk & naik -> ikuti P2 -> ikuti P1 berlari & salto naik -> grup lebar -> close-up tiap momen (tos, peluk, sampanye, dab, putar) -> tarik mundur.
 // Semua perpindahan memakai pegas teredam kritis (posisi, titik pandang, FOV) sehingga kamera meluncur, tidak pernah melompat.
-import { smoothDamp, X } from './podiumanim.js?v=2';
+import { smoothDamp, X } from './podiumanim.js?v=3';
 const S = Math.sin, C = Math.cos;
 const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
 // [mulai, selesai, nama] — selaras dengan START/EVENTS di podiumanim.js
@@ -37,14 +37,17 @@ export function shotTarget(name, gt, ctx) {
   }
 }
 export function createDirector() {
-  const st = { init: false, pos: [0, 0, 0], pv: [0, 0, 0], look: [0, 0, 0], lv: [0, 0, 0], fov: 50, fv: 0, name: '' };
+  const st = { init: false, pos: [0, 0, 0], pv: [0, 0, 0], look: [0, 0, 0], lv: [0, 0, 0], fov: 50, fv: 0, name: '', tp: [0, 0, 0], tpv: [0, 0, 0], tl: [0, 0, 0], tlv: [0, 0, 0], tf: 50, tfv: 0 };
   return {
     state: st,
     step(dt, gt, ctx) {
       dt = Math.min(dt, .05); const sh = shotAt(gt), tg = shotTarget(sh[2], gt, ctx), w = tg.k;
-      if (!st.init) { st.init = true; st.pos = tg.pos.slice(); st.look = tg.look.slice(); st.fov = tg.fov; }
-      for (let i = 0; i < 3; i++) { let r = smoothDamp(st.pos[i], st.pv[i], tg.pos[i], w, dt); st.pos[i] = r[0]; st.pv[i] = r[1]; r = smoothDamp(st.look[i], st.lv[i], tg.look[i], w * 1.15, dt); st.look[i] = r[0]; st.lv[i] = r[1]; }
-      const r = smoothDamp(st.fov, st.fv, tg.fov, 2.2, dt); st.fov = r[0]; st.fv = r[1]; st.name = sh[2];
+      if (!st.init) { st.init = true; st.pos = tg.pos.slice(); st.look = tg.look.slice(); st.fov = tg.fov; st.tp = tg.pos.slice(); st.tl = tg.look.slice(); st.tf = tg.fov; }
+      // v137: target disaring dulu (tahap 1) baru dikejar kamera (tahap 2) -> pergantian shot tidak menyentak percepatan (jerk terbatas)
+      for (let i = 0; i < 3; i++) { let q = smoothDamp(st.tp[i], st.tpv[i], tg.pos[i], 3.2, dt); st.tp[i] = q[0]; st.tpv[i] = q[1]; q = smoothDamp(st.tl[i], st.tlv[i], tg.look[i], 3.2, dt); st.tl[i] = q[0]; st.tlv[i] = q[1]; }
+      { const q = smoothDamp(st.tf, st.tfv, tg.fov, 3, dt); st.tf = q[0]; st.tfv = q[1]; }
+      for (let i = 0; i < 3; i++) { let r = smoothDamp(st.pos[i], st.pv[i], st.tp[i], w * 1.3, dt); st.pos[i] = r[0]; st.pv[i] = r[1]; r = smoothDamp(st.look[i], st.lv[i], st.tl[i], w * 1.5, dt); st.look[i] = r[0]; st.lv[i] = r[1]; }
+      const r = smoothDamp(st.fov, st.fv, st.tf, 2.6, dt); st.fov = r[0]; st.fv = r[1]; st.name = sh[2];
       return st;
     },
   };

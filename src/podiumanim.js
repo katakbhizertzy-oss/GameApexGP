@@ -7,12 +7,12 @@
 // momen kelompok serempak (tos, peluk, sampanye, salto), dan semua perpindahan antar-gerak dihaluskan (crossfade + pegas + hentakan transisi).
 export const KEYS = ['juara', 'hormat', 'tunjuk', 'siap', 'silang', 'lean', 'side', 'twist', 'squash', 'hy', 'hp', 'hr', 'sway', 'hop', 'flip', 'spin', 'ox', 'oz', 'spray'];
 export const BP = 60 / 118;                                   // durasi satu ketukan (detik)
-const OMEGA = { juara: 9, hormat: 9, tunjuk: 9, siap: 9, silang: 8, lean: 10, side: 10, twist: 10, hy: 9, hp: 10, hr: 10, sway: 9, squash: 26, hop: 26, ox: 12, oz: 12, spray: 40 };
+const OMEGA = { juara: 9, hormat: 9, tunjuk: 9, siap: 9, silang: 8, lean: 10, side: 10, twist: 10, hy: 9, hp: 10, hr: 10, sway: 9, squash: 21, hop: 24, ox: 11, oz: 12, spray: 40 };
 const DIRECT = ['spin', 'flip'];                             // sudut penuh: tidak boleh dipegas / di-crossfade (nanti "memutar balik")
 const POSEKEYS = ['juara', 'hormat', 'tunjuk', 'siap', 'silang'];
 const S = Math.sin, PI = Math.PI, TAU = PI * 2;
-const pulse = x => Math.abs(S(PI * x));                       // 0 tepat di ketukan, 1 di tengah
-const ease = x => x <= 0 ? 0 : x >= 1 ? 1 : x * x * (3 - 2 * x);
+const pulse = x => { const q = S(PI * x); return q * q; };           // 0 tepat di ketukan, 1 di tengah (v137: kurva sin² -> tanpa patahan di ketukan)
+const ease = x => x <= 0 ? 0 : x >= 1 ? 1 : x * x * x * (x * (x * 6 - 15) + 10);   // v137: smootherstep (percepatan juga mulus di ujung)
 const cl01 = x => x < 0 ? 0 : x > 1 ? 1 : x;
 const wrap = a => { a %= TAU; return a < 0 ? a + TAU : a; };
 export const X = [0, -2.5, 2.5];                              // posisi X blok tiap peringkat (indeks 0 = juara 1)
@@ -136,7 +136,7 @@ export function loco(rank, lt, p) {
   if (lt < p.walkD) {
     const u = lt / p.walkD, q = profile(u, .16, .12); o.x = p.sx + (p.tx - p.sx) * q; o.z = p.sz + (p.tz - p.sz) * q;
     o.yaw = p.gait === 'run' ? p.h0 + (p.h1 - p.h0) * ease((lt - (p.walkD - .8)) / .8) : p.h0;
-    const run = p.gait === 'run', e = Math.min(1, lt / .35, (p.walkD - lt) / .5 + .35), fb = run ? 3.5 : 2.6, ph = TAU * fb * lt, b = Math.abs(S(ph)), h = ph / 2;
+    const run = p.gait === 'run', e = ease(Math.min(1, lt / .5, (p.walkD - lt) / .6 + .3)), fb = run ? 3.5 : 2.6, ph = TAU * fb * lt, b = .5 - .5 * Math.cos(ph), h = ph / 2;
     c.squash = (run ? .03 : .022) * e * (1 - b); c.hop = (run ? .05 : .02) * e * b; c.lean = (run ? .2 : .09) * e; c.side = .035 * e * S(h); c.twist = (run ? .2 : .14) * e * S(h + PI / 2); c.sway = .012 * e * S(h); c.hy = -.15 * e * S(h); c.hp = .04 * e * S(ph);
     if (run) { c.juara = .3 + .25 * S(ph / 2 + 1); c.siap = .25 * (1 - b); }
     else if (p.gait === 'wave') { const s = .5 + .5 * S(TAU * 1.5 * lt); c.juara = .6 * s * e; c.hormat = .4 * (1 - s) * e; c.hy = .3 * S(lt * 1.4) * e; }
@@ -145,12 +145,12 @@ export function loco(rank, lt, p) {
   }
   if (lt < p.t1) { const u = (lt - p.walkD) / p.crouch, k = ease(u); o.x = p.tx; o.z = p.tz; o.yaw = p.h1; c.squash = .1 * k; c.lean = .14 * k; c.siap = .5 * k; c.hy = 0; return o; }
   const u = (lt - p.t1) / p.fly, k = ease(cl01(u * 1.08));
-  o.phase = 'fly'; o.x = p.tx + (p.fx - p.tx) * ease(u * .5 + u * u * .5); o.z = p.tz + (p.fz - p.tz) * ease(u * .5 + u * u * .5); o.y = p.top * u + p.apex * 4 * u * (1 - u); o.yaw = p.h1 + (p.hEnd - p.h1) * k;
+  o.phase = 'fly'; const hq = u * .5 + u * u * .5, hs = hq * hq * (3 - 2 * hq); o.x = p.tx + (p.fx - p.tx) * hs; o.z = p.tz + (p.fz - p.tz) * hs; o.y = p.top * u + p.apex * 4 * u * (1 - u); o.yaw = p.h1 + (p.hEnd - p.h1) * k;
   c.juara = 1; c.squash = -.03 * S(PI * u); c.lean = .1 - .26 * u; c.hp = -.1; return o;
 }
 
 // ---------- PENGGERAK ----------
-const FADE = .5;
+const FADE = .75;   // v137: crossfade antar-gerak lebih panjang
 function smoothDamp(cur, vel, tgt, omega, dt) {
   const x = omega * dt, e = 1 / (1 + x + .48 * x * x + .235 * x * x * x), ch = cur - tgt, tmp = (vel + omega * ch) * dt;
   return [tgt + (ch + tmp) * e, (vel - omega * tmp) * e];
