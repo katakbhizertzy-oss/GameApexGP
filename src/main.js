@@ -43,13 +43,15 @@ const GF_KEYS = ['hemat', 'rendah', 'sedang', 'tinggi', 'ultra', 'autentik']; //
 const DEF = { driver: 'senna', car: 'sf19', track: 'apex', rec: {}, gfx: 'tinggi', boost: 'off', tod: 'bawaan', weather: 'cerah', control: 'button', sound: true, shake: 1, mirror: false, lapInvalid: true, radio: 'suara', engFx: true, fov: 75, rules: true, autoGfx: true, laps: 3, diff: 'sedang', nAI: 11, slot: 5, field: 'mix', cls: 'f1', gyroInv: false, steerSens: 1, assistLvl: 1, asCorner: true, asSpeed: true, ctlSmooth: 1, autoFs: true, ambFx: true, nightFx: true, gestFx: true, dayFx: true, setup: { bias: .58, wingF: 5, wingR: 5, arb: .55, spring: 1.0, diff: .5, compound: 'medium', pressF: 22, pressR: 21, camberF: -3, camberR: -1.8, toeF: 0.1, rideF: 32, rideR: 38, damp: 1, brakeP: 100, fd: 100, engine: 'std', fuel: 60, tcLvl: 4, absLvl: 4 }, vol: { master: .9, music: .5, eng: .8, opp: .8, radio: .8, amb: .8, fx: .8, ui: .8 } };
 let cfg = { ...DEF }; try { const s = JSON.parse(localStorage.getItem('apex-cfg') || '{}'); cfg = { ...DEF, ...s, setup: { ...DEF.setup, ...(s.setup || {}) }, vol: { ...DEF.vol, ...(s.vol || {}) } }; } catch (e) { }
 if (!DRIVER_IDS.includes(cfg.driver)) cfg.driver = 'senna'; if (!GF_KEYS.includes(cfg.gfx)) cfg.gfx = DEF.gfx;
+// v149: kalau sesi sebelumnya mati karena konteks WebGL hilang (memori GPU habis), mulai ulang satu tingkat lebih ringan supaya tidak terjebak 'Error creating WebGL context'.
+try { const lc = localStorage.getItem('apex-ctxlost'); if (lc) { localStorage.removeItem('apex-ctxlost'); const nx = { autentik: 'ultra', ultra: 'tinggi', tinggi: 'sedang' }[cfg.gfx]; if (nx) { window.__apexDown = cfg.gfx + ' → ' + nx; cfg.gfx = nx; localStorage.setItem('apex-cfg', JSON.stringify(cfg)); } } } catch (e) { }
 // v128: pengguna BARU (belum ada setelan tersimpan) di HP lemah mulai dari 'sedang'. Pengguna lama / yang sudah memilih grafis tidak diubah.
 try { const st0 = JSON.parse(localStorage.getItem('apex-cfg') || '{}'); if (!st0.gfx) { const mem = navigator.deviceMemory || 8, cor = navigator.hardwareConcurrency || 8; if (mem <= 4 || cor <= 6) cfg.gfx = 'sedang'; } } catch (e) { } if (!['off', 'boost', 'maks'].includes(cfg.boost)) cfg.boost = 'off'; if (!['bawaan', 'pagi', 'siang', 'sore', 'malam', 'acak'].includes(cfg.tod)) cfg.tod = 'bawaan'; if (!['cerah', 'panas', 'hujan', 'badai', 'dinamis', 'acak'].includes(cfg.weather)) cfg.weather = 'cerah';
 let dynS = 1, wkSess = null, wkRace = false, wk = null; // v30
 let envNow = resolveEnv(cfg.tod, cfg.weather, null), themeId = 'apex'; // v10: waktu & cuaca yang sedang aktif (hasil 'acak' sudah dipilih)
 const save = () => { try { localStorage.setItem('apex-cfg', JSON.stringify(cfg)); } catch (e) { } };
 // v8 FPS Boost (menu utama): 'off' | 'boost' (optimasi tak terlihat) | 'maks' (+ sedikit kompromi visual). Resolusi TIDAK diturunkan.
-const LITE = () => cfg.gfx === 'hemat', BOOST = () => LITE() || cfg.gfx === 'rendah' || cfg.gfx === 'sedang' || cfg.boost === 'boost' || cfg.boost === 'maks', MAKS = () => LITE() || cfg.boost === 'maks', wantMS = () => (GF[cfg.gfx].aaa && !BOOST()) ? Math.min(8, R.capabilities.maxSamples || 4) : 4; let fN = 0, shF = 0;
+const LITE = () => cfg.gfx === 'hemat', BOOST = () => LITE() || cfg.gfx === 'rendah' || cfg.gfx === 'sedang' || cfg.boost === 'boost' || cfg.boost === 'maks', MAKS = () => LITE() || cfg.boost === 'maks', wantMS = () => (GF[cfg.gfx].aaa && !BOOST()) ? Math.min(4, R.capabilities.maxSamples || 4) : 4; let fN = 0, shF = 0;
 const GF = { hemat: { pr: .65, trees: 0, det: 0, shadow: 0, res: 1, post: false, lite: true }, rendah: { pr: .75, trees: 0, det: 0, shadow: 0, res: 1, post: false }, sedang: { pr: 1, trees: .5, det: 2, shadow: 1024, res: 1, post: false }, tinggi: { pr: 1.5, trees: 1, det: 4, shadow: 2048, res: 2, post: false }, ultra: { pr: 2, trees: 1, det: 6, shadow: 4096, res: 2, post: true },
   autentik: { pr: 4, trees: 1, det: 99, shadow: 4096, res: 3, post: true, aaa: true } }; // v7: pr 4 = resolusi asli layar (dibatasi devicePixelRatio), tekstur sirkuit 3x, MSAA maks, clearcoat, grading sinema
 
@@ -58,9 +60,9 @@ const ALLL = { ...LAYOUTS, ...REAL_LAYOUTS };   // v118: sirkuit realistis (GLB 
 const TRACKS = Object.fromEntries(Object.keys(ALLL).map(k => [k, new Track(ALLL[k])]));
 if (!TRACKS[cfg.track]) cfg.track = 'apex';
 let T = TRACKS[cfg.track], theme = THEMES.apex;
-const R = new THREE.WebGLRenderer({ canvas: $('view'), antialias: cfg.gfx !== 'hemat' && cfg.gfx !== 'rendah', powerPreference: 'high-performance' });
+const R = (() => { try { return new THREE.WebGLRenderer({ canvas: $('view'), antialias: cfg.gfx !== 'hemat' && cfg.gfx !== 'rendah', powerPreference: 'high-performance' }); } catch (e) { console.warn('WebGL gagal, coba setelan paling aman', e); return new THREE.WebGLRenderer({ canvas: $('view'), antialias: false }); } })(); // v149: cadangan bila konteks WebGL gagal dibuat
 // v40: GPU kehabisan memori / konteks WebGL hilang (layar putih setelah ditinggal atau ganti mobil): izinkan pemulihan otomatis, dan muat ulang halaman bila tidak pulih.
-{ let lostT = 0; const cv = $('view'); cv.addEventListener('webglcontextlost', e => { e.preventDefault(); clearTimeout(lostT); lostT = setTimeout(() => { try { location.reload(); } catch (x) { } }, 4000); }, false); cv.addEventListener('webglcontextrestored', () => { clearTimeout(lostT); }, false); }
+{ let lostT = 0; const cv = $('view'); cv.addEventListener('webglcontextlost', e => { e.preventDefault(); try { localStorage.setItem('apex-ctxlost', cfg.gfx); } catch (x) { } clearTimeout(lostT); lostT = setTimeout(() => { try { location.reload(); } catch (x) { } }, 4000); }, false); cv.addEventListener('webglcontextrestored', () => { clearTimeout(lostT); try { localStorage.removeItem('apex-ctxlost'); } catch (x) { } }, false); }
 R.toneMapping = THREE.ACESFilmicToneMapping; R.toneMappingExposure = 1.05; R.shadowMap.type = THREE.PCFSoftShadowMap;
 const ANISO = () => LITE() ? 1 : (cfg.gfx === 'rendah' || cfg.gfx === 'sedang') ? 4 : cfg.gfx === 'tinggi' ? Math.min(8, R.capabilities.getMaxAnisotropy()) : Math.min(16, R.capabilities.getMaxAnisotropy()); // v128: tinggi+ tetap maksimum
 const scene = new THREE.Scene();
@@ -692,7 +694,7 @@ syncChips(); applyClass(false);
 // v15: muat semua GLB pohon (async, di-cache) SEBELUM buildArena pertama; gagal/hilang/timeout = pohon prosedural lama, tidak pernah menghentikan boot
 loadUI(true, 'Memuat pohon…', 0); try { await preloadTrees(f => loadUI(true, null, f)); } catch (e) { } finally { loadUI(false); }
 if (ALLL[cfg.track] && ALLL[cfg.track].real) { loadUI(true, 'Memuat peta sirkuit realistis (GLB)…', .05); try { await preloadReal(ALLL[cfg.track], p => loadUI(true, null, .05 + .9 * p), TRACKS[cfg.track], { aniso: ANISO() }); } catch (e) { } finally { loadUI(false); } }
-loadTrack(cfg.track, true); resize();
+loadTrack(cfg.track, true); resize(); if (window.__apexDown) { try { toast('Grafis diturunkan otomatis (' + window.__apexDown + ') karena memori GPU habis', 4); } catch (e) { } }
 const audioWake = () => { audioStart(); try { if (AC && AC.state !== 'running') AC.resume(); } catch (e) { } }; for (const ev of ['pointerdown', 'touchend', 'click', 'keydown']) addEventListener(ev, audioWake, { capture: true }); document.addEventListener('visibilitychange', () => { try { if (!document.hidden && AC && AC.state !== 'running') AC.resume(); } catch (e) { } }); window.__audioState = () => (AC ? AC.state : 'null') + (window.__audioErr ? ' err:' + window.__audioErr : '');
 
 
