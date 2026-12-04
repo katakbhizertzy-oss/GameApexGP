@@ -1,4 +1,4 @@
-import './glbgz.js?v=2'; // LITE: model .glb.gz + cache permanen
+import './glbgz.js?v=3'; // LITE: model .glb.gz + cache permanen
 import { initMultiplayer } from './multiplayer.js?v=2'; // MULTIPLAYER oleh @Zakhwaz
 import { loadLod, buildMap, bindVisual, makeController, setLevel } from './carlod.js?v=1';
 import { GhostLap } from './ghost.js?v=1';

@@ -4,6 +4,9 @@
 // Dimuat paling awal oleh main.js. Semua GLTFLoader di game otomatis memakainya.
 // Kalau kamu mengganti isi file model di server dengan nama & ?v= yang SAMA, naikkan CACHE_VER di bawah (atau ganti ?v=).
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+// v138: ALAMAT ASET JARAK JAUH. Isi window.APEX_ASSET_BASE di assets-config.js (mis. Hugging Face / Cloudflare R2) -> semua models/... diambil dari sana, bukan dari GitHub Pages.
+const BASE = String(window.APEX_ASSET_BASE || '').trim().replace(/\/*$/, '/'), REMOTE = BASE.length > 1;
+const remap = u => REMOTE && /^(\.\/)?models\//.test(u) ? BASE + u.replace(/^(\.\/)?models\//, '') : u;
 const CACHE_VER = 1, CACHE_NAME = 'apexgp-glb-v' + CACHE_VER;
 const orig = GLTFLoader.prototype.load;
 let cachePromise = null;
@@ -34,7 +37,8 @@ GLTFLoader.prototype.load = function (url, onLoad, onProgress, onError) {
   if (typeof url !== 'string' || !/\.glb(\?|#|$)/i.test(url)) return orig.call(this, url, onLoad, onProgress, onError);
   const self = this, mgr = this.manager || { itemStart() { }, itemEnd() { }, itemError() { }, resolveURL: u => u }, full = (this.path || '') + url, m = full.match(/^([^?#]*)(.*)$/);
   mgr.itemStart(full);
-  getGz(mgr.resolveURL(m[1] + '.gz' + m[2]), this.withCredentials ? 'include' : 'same-origin', onProgress)
+  const rem = remap(m[1]), far = rem !== m[1];
+  getGz(far ? rem + '.gz' : mgr.resolveURL(m[1] + '.gz' + m[2]), far ? 'omit' : (this.withCredentials ? 'include' : 'same-origin'), onProgress)
     .then(inflate)
     .then(buf => { mgr.itemEnd(full); self.parse(buf, '', onLoad, e => { if (onError) onError(e); mgr.itemError(full); }); })
     .catch(() => { mgr.itemEnd(full); orig.call(self, url, onLoad, onProgress, onError); }); // cadangan: .glb biasa kalau ada
