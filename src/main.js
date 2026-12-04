@@ -19,7 +19,7 @@ import { themeFor, RainFX } from './weather.js';
 import { physicsFor, resolveEnv, autoTyre, WEATHERS, TODS } from './env.js';
 import { buildArena } from './arena.js'; import { REAL_LAYOUTS, REAL_IDS } from './realtracks.js'; import { buildRealArena, preloadReal, realCached, freeReal } from './realarena.js';
 import { preloadTrees } from './scenery.js';
-import { CARS, PACKS, inPack, isSpecial, loadModel, unloadModel, ready, makeVisual, makeProxy, carQuality, setCoat, DRIVER_IDS, loadDriver, preferDriver } from './cars.js?v=140';
+import { CARS, PACKS, inPack, isSpecial, loadModel, unloadModel, ready, makeVisual, makeProxy, carQuality, setCoat, DRIVER_IDS, loadDriver, preferDriver } from './cars.js?v=143';
 import { createLiveryStudio, liveryForCar, attachWrapTo } from './livery-ui.js?v=100'; // v99: livery sendiri (UV penuh) oleh @Zakhwaz
 import { padRead } from './gamepad.js?v=116'; import { createGarage } from './garage.js?v=141'; // v35: garasi per tim // v34: Livery Studio
 import { createChars, CHAR_INFO } from './charselect.js?v=113';

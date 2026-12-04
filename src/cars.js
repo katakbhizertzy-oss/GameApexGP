@@ -193,7 +193,7 @@ function ikArm(a, H) { const S = a.S, L1 = a.L1, L2 = a.L2, d = _ikd.subVectors(
 // goyang di kerb, tersentak saat menabrak; satu tangan terangkat sebentar saat pindah gigi (bergantian kiri/kanan); saat finis kedua tangan bergantian mengepal ke atas (v.mood = 1).
 // Tangan tetap menggenggam setir: target IK dihitung di ruang parent lalu diubah ke ruang lokal driver yang sudah berputar.
 const _eu = new THREE.Euler(), _pv = new THREE.Vector3(), _hl = new THREE.Vector3(), _sh = new THREE.Vector3(), _iq = new THREE.Quaternion(), PIV = new THREE.Vector3(0, -0.5, -0.1), _cl = (x, a) => Math.max(-a, Math.min(a, x));
-function makeRig(d, wheel, big, ud = {}) { const L1b = ud.L1 || 0.28, L2b = ud.L2 || 0.30, baked = !!ud.L1, headG = d.getObjectByName('headG'), arms = [], wc = wheel.clone().sub(d.position), gp = big ? WHEEL_GRIP : GRIP, base = d.position.clone(), Wp = wheel.clone();
+function makeRig(d, wheel, big, ud = {}) { const L1b = ud.L1 || 0.28, L2b = ud.L2 || 0.30, baked = !!ud.L1, headG = d.getObjectByName('headG'), arms = [], ds = d.scale.x || 1, wc = wheel.clone().sub(d.position).divideScalar(ds), gp = big ? WHEEL_GRIP : GRIP, base = d.position.clone(), Wp = wheel.clone();
   for (const [sd, sgn] of [['P', 1], ['N', -1]]) { const up = d.getObjectByName('upper' + sd), fo = d.getObjectByName('fore' + sd); if (!up || !fo) continue; const S = up.position.clone(); let sc = baked ? 1 : ARM_SC;
     if (big || baked) { const reach = S.distanceTo(new THREE.Vector3(sgn * gp, 0, 0).add(wc)) + 0.07; sc = Math.min(1.55, Math.max(baked ? 1 : ARM_SC, reach / ((L1b + L2b) * 0.97))); }
     up.scale.setScalar(sc); fo.scale.setScalar(sc); arms.push({ up, fo, sgn, S, ax: new THREE.Vector3(sgn, 0, 0), H: new THREE.Vector3(), Hs: new THREE.Vector3(), init: false, L1: L1b * sc, L2: L2b * sc, tw: 0 }); }
@@ -208,7 +208,7 @@ function makeRig(d, wheel, big, ud = {}) { const L1b = ud.L1 || 0.28, L2b = ud.L
     d.position.copy(base).add(PIV).sub(_pv.copy(PIV).applyQuaternion(d.quaternion)); d.position.y += mo * Math.abs(Math.sin(tt * 5)) * 0.03 + shake * 0.0015 + br * 0.0018;
     const key = ang * 1000 + lr * 7000 + lp * 13000 + lift * 900 + mo * 300 + br * 4 + hy * 500; if (Math.abs(key - lk) > 0.02) act = 0.4; lk = key; act -= dt;
     if (dt === 0 || act > 0 || mo > 0.01 || shake || gw > 0.01) { _wq.setFromAxisAngle(STEER_AXIS, ang); _iq.copy(d.quaternion).invert(); const tw = _cl(ang * 0.5, 0.9), kh = 1 - Math.exp(-dt * 40);
-      for (const a of arms) { _hl.set(a.sgn * gp, 0, 0).applyQuaternion(_wq).add(Wp); if (a.sgn === shSide && lift > 0) { _hl.y += lift; _hl.z -= lift * 0.6; } _hl.sub(d.position).applyQuaternion(_iq);
+      for (const a of arms) { _hl.set(a.sgn * gp, 0, 0).applyQuaternion(_wq).add(Wp); if (a.sgn === shSide && lift > 0) { _hl.y += lift; _hl.z -= lift * 0.6; } _hl.sub(d.position).applyQuaternion(_iq).divideScalar(ds);
         if (mo > 0.01) { _sh.set(a.sgn * 0.2, 0.62 + 0.08 * Math.sin(tt * 8 + (a.sgn > 0 ? 0 : Math.PI)), 0.05).add(a.S); _hl.lerp(_sh, mo); }
         if (gw > 0.01 && a.sgn === gsd) { const n = gnm, sg = a.sgn; if (n === 'wave') _sh.set(sg * 0.22 + Math.sin(gt * 9) * 0.07, 0.7, 0.08); else if (n === 'fist') _sh.set(sg * 0.2, 0.58 + Math.sin(gt * 14) * 0.05, 0.25); else if (n === 'thumb') _sh.set(sg * 0.18, 0.38, 0.5); else if (n === 'point') _sh.set(sg * 0.5, 0.32, 0.55); else if (n === 'visor') _sh.set(sg * 0.04 + Math.sin(gt * 7) * 0.05, 0.45, 0.2); else if (n === 'tap') _sh.set(sg * 0.1, 0.5 + Math.abs(Math.sin(gt * 6)) * 0.04, 0.14); else if (n === 'raise') _sh.set(sg * 0.12, 0.74, 0.04); else _sh.copy(_hl).sub(a.S); if (n !== 'neck') { _sh.add(a.S); _hl.lerp(_sh, gw); } }
         if (!a.init || dt === 0) { a.Hs.copy(_hl); a.init = true; } else a.Hs.lerp(_hl, kh); a.tw = tw * (1 - mo); a.H.copy(a.Hs); ikArm(a, a.H); } }
@@ -227,12 +227,21 @@ function gloveColor(drvG) { const fo = drvG.getObjectByName('foreP'); let best =
   return col; }
 function addFingers(rot, drvG, lite) { const col = gloveColor(drvG), key = col.getHexString(); let mat = _fgCache.get('m' + key); if (!mat) { mat = new THREE.MeshStandardMaterial({ color: col, roughness: 0.65, metalness: 0.05 }); _fgCache.set('m' + key, mat); }
   const mesh = new THREE.Mesh(fingerGeo(lite), mat); mesh.name = 'fingers'; mesh.castShadow = false; rot.add(mesh); }
+// v143: kokpit tertutup (Le Mans / GT3): kepala/rambut driver tembus atap. Cari tinggi atap tepat di atas posisi duduk (raycast ke bawah, hasil disimpan per model),
+// lalu turunkan driver sedikit dan kecilkan seperlunya (min 60%) supaya puncak kepala ada di bawah atap. Kokpit terbuka (tembakan jatuh ke bawah mata) tidak diubah. Mobil F1 tidak tersentuh.
+const _roofC = new Map(), _rc = new THREE.Raycaster();
+function roofAt(m, eye, nm) { if (_roofC.has(nm)) return _roofC.get(nm); m.updateMatrixWorld(true); const o = new THREE.Vector3(eye.x, 4, eye.z).applyMatrix4(m.matrixWorld), dir = new THREE.Vector3(0, -1, 0).transformDirection(m.matrixWorld); _rc.set(o, dir); let y = null;
+  for (const h of _rc.intersectObject(m, true)) { let w = false; for (let q = h.object; q; q = q.parent) if (/^W_/.test(q.name)) w = true; if (w) continue; y = m.worldToLocal(h.point.clone()).y; break; } _roofC.set(nm, y); return y; }
+function fitDriver(d, m, eye, nm) { const roof = roofAt(m, eye, nm); if (roof == null || roof <= eye.y + 0.05) return; const g = d.parent; g.updateMatrixWorld(true);
+  const bb = new THREE.Box3().setFromObject(d).applyMatrix4(g.matrixWorld.clone().invert()), ht = bb.max.y - d.position.y, allowed = roof - 0.03 - d.position.y; if (!(ht > allowed) || !(ht > 0.01)) return;
+  const drop = Math.min((ht - allowed) * 0.5, 0.05); d.position.y -= drop; const s = Math.min(1, Math.max(0.6, (allowed + drop) / ht)); d.scale.setScalar(s); }
 function addDriver(inner, m, eye, wheel, lite, big, drv) { // inner = grup pembawa model; driver sengaja TIDAK ditempel ke m (m bisa model bersama di cache `ready`)
   const driverSrc = driverSrcs[drv] || driverSrcs.senna; if (!driverSrc) return null;
   try { const g = new THREE.Group(); g.name = 'driver'; g.position.copy(m.position); g.quaternion.copy(m.quaternion); g.scale.copy(m.scale);
     const d = driverSrc.clone(true); d.position.copy(eye); d.position.y -= 0.01; g.add(d);
     const kill = []; d.traverse(o => { const l = o.userData && o.userData.lod; if (l && (lite ? l === 'hi' : l === 'lo')) kill.push(o); }); // v24: driver hasil bake: LOD lewat extras.lod
     if (kill.length) kill.forEach(o => o.parent && o.parent.remove(o)); else for (const nm of lite ? ['hair', 'head', 'logo_shoulder'] : ['head_lo']) { const h = d.getObjectByName(nm); if (h && h.parent) h.parent.remove(h); } // rival: kepala 3 rb segitiga tanpa rambut; pemain/pratinjau: kepala 12 rb + rambut
+    try { const cu = (m.getObjectByName('car') || {}).userData || {}, nm = cu.model; if (nm && /^(lm|dtm)_/.test(nm)) fitDriver(d, m, eye, nm); } catch (e) { console.warn('fit driver:', e); }
     try { const rig = makeRig(d, wheel, big, (d.getObjectByName('driver') || d).userData || {}); rig({ delta: 0, speed: 0 }, 0); g.userData.rig = rig; } catch (e) { console.warn('rig driver:', e); }
     inner.add(g); return g; } catch (e) { console.warn('driver:', e); return null; } }
 let proxyDrvGeo = null;
