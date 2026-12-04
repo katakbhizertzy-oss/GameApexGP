@@ -48,6 +48,12 @@ function withMacro(mat, macro, lo = .72, hi = 1.28) { // variasi warna skala bes
     sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vWp;\nuniform sampler2D uMacro;').replace('#include <map_fragment>', `#include <map_fragment>\n{ float m = texture2D(uMacro, vWp.xz * 0.0007).r * 0.6 + texture2D(uMacro, vWp.xz * 0.0031 + 0.37).r * 0.4; diffuseColor.rgb *= mix(${lo.toFixed(2)}, ${hi.toFixed(2)}, m); }`); };
   mat.customProgramCacheKey = () => 'macro' + lo + hi; return mat; }
 
+// v147: tekstur pohon diburamkan (diperkecil) di gfx Tinggi ke bawah; Ultra/Autentik penuh. Diperkecil sekali per tekstur lalu di-cache; tekstur asli tidak diubah.
+const _shr = new WeakMap();
+function shrinkTex(map, sc) { try { if (!map || !(sc > 0) || sc >= 1 || !map.image) return map; let m = _shr.get(map); if (!m) _shr.set(map, m = new Map()); if (m.has(sc)) return m.get(sc);
+    const im = map.image, w0 = im.width || im.naturalWidth || 0, h0 = im.height || im.naturalHeight || 0; if (w0 < 32 || h0 < 32) return map;
+    const cv = document.createElement('canvas'); cv.width = Math.max(16, Math.floor(w0 * sc)); cv.height = Math.max(16, Math.floor(h0 * sc)); const cx = cv.getContext('2d'); cx.imageSmoothingEnabled = true; cx.drawImage(im, 0, 0, cv.width, cv.height);
+    const t = new THREE.CanvasTexture(cv); t.flipY = map.flipY; t.colorSpace = map.colorSpace; t.wrapS = map.wrapS; t.wrapT = map.wrapT; t.anisotropy = 1; if (map.channel !== undefined) t.channel = map.channel; m.set(sc, t); return t; } catch (e) { return map; } }
 // ---------- trees (vertex-coloured, merged) ----------
 const _c = new THREE.Color();
 function treeGeo(kind) {
@@ -424,12 +430,12 @@ export function buildArena(scene0, T, Q = {}, themeId = 'apex') {
       for (let f = 0; f < 6; f++) for (let v = 0; v < 4; v++) { const k = f * 4 + v, u0 = uv.getX(k), v0 = uv.getY(k); if (f < 2) uv.setXY(k, u0 * nd, v0 * nv); else if (f < 4) uv.setXY(k, .02, .02); else uv.setXY(k, u0 * nu, v0 * nv); const m = f === 2 ? .55 : sh; ca.set([tint.r * m, tint.g * m, tint.b * m], k * 3); }
       g.setAttribute('color', new THREE.BufferAttribute(ca, 3)); g.rotateY(T.psi[i] + (br() < .25 ? (br() - .5) * .5 : 0)); g.translate(x, h / 2, z); bg.push(g); bd.push([x, z, rad]); keepOut.push([x, z, rad + 8]); placed++; }
     if (bg.length) { const bm = new THREE.Mesh(mergeGeometries(bg), std(night ? { map: fac, vertexColors: true, roughness: .85, emissive: 0xffffff, emissiveMap: facE, emissiveIntensity: 1.2 } : { map: fac, vertexColors: true, roughness: .85 })); scene.add(bm); shade(bm); out.cityMesh = bm; } }
-  // v146: PEPOHONAN PADAT (hanya sirkuit biasa, hanya gfx Tinggi ke atas: Q.dense dari main.js). Jumlah x2,2 (= +120%), pohon dirapatkan ke sisi luar pembatas (jarak berbias ke dinding), dan jarak ke bangunan/tribun/biang lala +12 m. Q.dense kosong = perilaku lama persis.
-  const DENSE = Q.dense ? 2.2 : 1, NT = Math.round((Q.trees || 0) * DENSE), BP = Q.dense ? 12 : 0, RD = () => Q.dense ? Math.pow(rng(), 1.7) : rng();
+  // v146: PEPOHONAN PADAT (hanya sirkuit biasa, hanya gfx Tinggi ke atas: Q.dense dari main.js). Jumlah x Q.dense (Tinggi 2,0 / Ultra 2,1 / Autentik 2,2 = +100/110/120%), pohon dirapatkan ke sisi luar pembatas (jarak berbias ke dinding), dan jarak ke bangunan/tribun/biang lala +12 m. Q.dense kosong = perilaku lama persis.
+  const DENSE = Q.dense || 1, NT = Math.round((Q.trees || 0) * DENSE), BP = Q.dense ? 12 : 0, RD = () => Q.dense ? Math.pow(rng(), 1.7) : rng();
   const SV = Q.trees > 0 ? (Q.treeVariants !== undefined ? Q.treeVariants : treeVariants(themeId, th.trees)) : null; // v15: pohon GLB (null = pohon prosedural lama, kode di bawah tak diubah)
   if (SV) { // ---- pohon GLB: satu InstancedMesh per mesh GLB, semua bagian satu pohon berbagi instanceMatrix + instanceColor ----
     const kinds = SV.variants, tot = kinds.reduce((a, k) => a + k.weight, 0), night = !!th.night, tint = new THREE.Color(), PL = isApex ? { d0: 26, ds: 240, s0: .8, ss: 1.1 } : { d0: 24, ds: 260, s0: .75, ss: .9 };
-    const mkMat = p => { const m = matSpec(p, night, SV.settings.nightDarken), o = { color: new THREE.Color(m.color[0], m.color[1], m.color[2]), roughness: 1, metalness: 0, side: m.side === 'double' ? THREE.DoubleSide : THREE.FrontSide }; if (p.map) o.map = p.map; if (m.alphaTest) o.alphaTest = m.alphaTest; return new THREE.MeshStandardMaterial(o); };
+    const mkMat = p => { const m = matSpec(p, night, SV.settings.nightDarken), o = { color: new THREE.Color(m.color[0], m.color[1], m.color[2]), roughness: 1, metalness: 0, side: m.side === 'double' ? THREE.DoubleSide : THREE.FrontSide }; if (p.map) o.map = shrinkTex(p.map, Q.treeTex); if (m.alphaTest) o.alphaTest = m.alphaTest; return new THREE.MeshStandardMaterial(o); };
     const vars = kinds.map(k => { const cap = Math.ceil(NT * k.weight / tot) + 8;
       if (k.kind === 'glb') { const meshes = k.parts.map(p => { const im = new THREE.InstancedMesh(p.geo, mkMat(p), cap); im.frustumCulled = false; return im; }), base = meshes[0];
         base.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(cap * 3).fill(1), 3); for (const m of meshes.slice(1)) { m.instanceMatrix = base.instanceMatrix; m.instanceColor = base.instanceColor; } return { k, meshes, base, cap, h: k.height, n: 0 }; }
