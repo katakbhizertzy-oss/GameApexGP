@@ -4,6 +4,7 @@ import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { P } from './sim.js';
+import { CLASS_CARS } from './classes.js?v=140';
 import { applyLivery } from './livery3d.js?v=94'; // v34: Livery Studio
 export const CARS = [
   { id: 'sf19', name: 'SF-19', year: 2019, file: 'models/sf19.glb?v=79', desc: 'Era V6 hybrid 2019 · merah klasik', mb: 19, color: '#b5121b' },
@@ -135,6 +136,7 @@ export const CARS = [
   { id: 'f10_hispania', name: 'Hispania F110', year: 2010, pack: 'f10', file: 'models/f10_hispania.glb?v=79', desc: 'Season 2010 · Hispania Racing Team, putih dan merah', mb: 2.1, color: '#9c2a3a' },
   { id: 'f10_virgin', name: 'Virgin VR-01', year: 2010, pack: 'f10', file: 'models/f10_virgin.glb?v=79', desc: 'Season 2010 · Virgin Racing, merah dan hitam', mb: 2.1, color: '#d1262c' },
 ];
+CARS.push(...CLASS_CARS); // v140: mobil Le Mans + DTM/GT3
 export const isSpecial = c => c.pack === 'f10' || c.pack === 'f13' || c.pack === 'f14'; // v14: + Season 2010; v13: mobil milik pack spesial (Season 2013 / Season 2014)
 export const PACKS = [{ id: 'all', name: 'SEMUA MOBIL', short: 'SEMUA' }, { id: 'special', name: 'SPECIAL SEASON', short: 'SPECIAL', special: true, blurb: 'Special · 33 mobil' }, { id: 'f14', name: 'SEASON 2014', short: '2014', special: true, blurb: '2014 · 11 tim' }, { id: 'f13', name: 'SEASON 2013', short: '2013', special: true, blurb: '2013 · 11 tim' }, { id: 'f10', name: 'SEASON 2010', short: '2010', special: true, blurb: '2010 · 11 tim' }, { id: 'f20', name: 'SEASON 2019-2021', short: '2020', blurb: '2019-2021 · 14 mobil' }, { id: 'f02', name: 'SEASON 2002', short: '2002', blurb: '2002 · 10 mobil' }, { id: 'f05', name: 'SEASON 2005', short: '2005', blurb: '2005 · 10 mobil' }, { id: 'f08', name: 'SEASON 2008-2009', short: '2008', blurb: '2008-2009 · 10 mobil' }, { id: 'f18', name: 'SEASON 2015-2018', short: '2018', blurb: '2015-2018 · 4 mobil' }, { id: 'f26', name: 'SEASON 2026', short: '2026', blurb: '2026 · 7 mobil' }, { id: 'f70', name: 'SEASON 1972-1983', short: '1970', blurb: '1972-1983 · 10 mobil' }, { id: 'f90', name: 'SEASON 1986-1998', short: '1990', blurb: '1986-1998 · 10 mobil' }];
 export const inPack = (c, pk) => pk === 'all' || (pk === 'special' ? isSpecial(c) : c.pack === pk);

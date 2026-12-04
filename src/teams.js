@@ -1,3 +1,4 @@
+import { CLASS_TEAMS } from './classes.js?v=140';
 // v35 GARASI TIM — daftar tim (nama resmi), warna gradasi latar, logo, dan pemetaan mobil -> tim.
 // CARA MENAMBAH MOBIL BARU: taruh file .glb di models/, lalu tambahkan 1 baris di CARS (cars.js) dengan  team: 'alpine'  (id tim di bawah).
 // Mobil tanpa field team dicari di CAR_TEAM; kalau tak ada juga, masuk tim "Lainnya". Tim tanpa mobil tetap tampil (ubin redup "model belum ada").
@@ -49,6 +50,7 @@ export const TEAMS = [
   { id: 'gp2', era: 'feeder', name: 'GP2 Series', short: 'GP2', c1: '#3a7ea6', c2: '#0f1b24', logo: 'assets/logos/gp2.png', on: '#1b2f3f', mf: 'none' },
   { id: 'other', era: 'feeder', name: 'Lainnya', short: 'LAINNYA', c1: '#7d838b', c2: '#14171b' }
 ];
+TEAMS.push(...CLASS_TEAMS); // v140: tim garasi Le Mans + DTM
 export const TEAM_BY_ID = Object.fromEntries(TEAMS.map(t => [t.id, t]));
 // mobil -> tim (id mobil di CARS). Tambah baris di sini ATAU isi field team di CARS.
 export const CAR_TEAM = {

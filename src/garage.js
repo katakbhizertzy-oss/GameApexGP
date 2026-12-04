@@ -1,12 +1,12 @@
 // v35 GARASI TIM (gaya pemilih tim F1 2020): ubin logo tim di bawah, mobil 3D di tengah, latar studio berwarna tim.
 // Mobil dikelompokkan per tim (teams.js). Tim tanpa model tetap tampil redup supaya mudah ditambah nanti.
-import { TEAMS, TEAM_BY_ID, groupByTeam, teamOf, logoTextColor, tileOn, mixHex } from './teams.js?v=98';
+import { TEAMS, TEAM_BY_ID, groupByTeam, teamOf, logoTextColor, tileOn, mixHex } from './teams.js?v=140';
 const LKEY = 'apex-teamlogo'; let custom = {}; try { const o = JSON.parse(localStorage.getItem(LKEY) || '{}'); if (o && typeof o === 'object') custom = o; } catch (e) { }
 const saveCustom = () => { try { localStorage.setItem(LKEY, JSON.stringify(custom)); return true; } catch (e) { return false; } };
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 export function createGarage(ctx) {
   const $ = ctx.$, CARS = ctx.CARS, G = { team: 'ferrari', sel: 0, filter: 'all', last: {}, groups: groupByTeam(CARS), tok: 0, active: false };
-  const lst = () => TEAMS.filter(t => G.filter === 'all' || (G.filter === 'now' ? t.era === 'now' : t.era !== 'now'));
+  const lst = () => TEAMS.filter(t => G.filter === 'lm' || G.filter === 'dtm' ? t.era === G.filter : (t.era === 'lm' || t.era === 'dtm') ? false : (G.filter === 'all' || (G.filter === 'now' ? t.era === 'now' : t.era !== 'now')));
   const T = () => TEAM_BY_ID[G.team], grp = id => G.groups[id] || [];
   const logoOf = t => custom[t.id] || t.logo || null;
   function tileHTML(t) {
@@ -17,7 +17,7 @@ export function createGarage(ctx) {
   function render() {
     const t = T(), g = grp(t.id), c = g.length ? CARS[G.sel] : null, root = $('s-garage'), ready = c && ctx.ready.has(c.id);
     root.style.setProperty('--c1', t.c1); root.style.setProperty('--c2', t.c2); root.style.setProperty('--tint', mixHex(t.c1, '#000000', 0.9));
-    $('gTag').textContent = t.era === 'now' ? 'PILIH TIM' : t.era === 'classic' ? 'PILIH TIM · KLASIK' : 'PILIH TIM';
+    $('gTag').textContent = t.era === 'now' ? 'PILIH TIM' : t.era === 'classic' ? 'PILIH TIM · KLASIK' : t.era === 'lm' ? 'PILIH MOBIL · LE MANS' : t.era === 'dtm' ? 'PILIH MOBIL · DTM / GT3' : 'PILIH TIM';
     $('gName').textContent = t.name;
     $('gDesc').textContent = g.length ? `${g.length} model tersedia` : 'Belum ada model mobil';
     $('gInfoT').textContent = c ? c.name : t.short; $('gInfoD').textContent = c ? `${c.year} · ${ctx.statLine(c.id)}` : 'Tambahkan model .glb untuk tim ini.';

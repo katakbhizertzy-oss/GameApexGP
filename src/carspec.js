@@ -1,3 +1,4 @@
+import { CLASS_ERA, CLASS_SPEC } from './classes.js?v=140';
 // APEX GP v28c — ATRIBUT TIAP MOBIL (kecepatan, aero, grip, rem) berdasarkan riwayat performa nyata + karakter suara mesin tiap mobil.
 // perf = dasar era x faktor tim (hasil klasemen konstruktor musim itu; 2026 = klasemen setelah GP Hungaria/Belanda). Dipakai Car.perf di sim.js (pw=tenaga, aero=downforce, grip=ban, brk=rem) dan
 // Driver.setPerf (AI mengerem/menikung sesuai kemampuan mobilnya). Mode karier/kejuaraan memakai sistem ratingnya sendiri (career/perf.js) dan TIDAK diubah.
@@ -67,6 +68,7 @@ const S = {
   b190: [1990, 'B+', {}, 'v8c'], j191: [1991, 'C', {}, 'v8c'], mp46: [1991, 'S', { pw: 0.01 }, 'v10f'], fw14: [1992, 'S+', { aero: 0.012 }, 'v10f'], b194: [1994, 'A', {}, 'v8c'],
   f412: [1994, 'B', { pw: 0.01 }, 'v10f'], f310: [1997, 'A', { pw: 0.008 }, 'v10f'], mp412: [1997, 'B+', {}, 'v10f'], mp413: [2000, 'S', {}, 'v10f'],
   gp208: ['gp2', 'B', {}, 'gp2'] };
+Object.assign(ERA, CLASS_ERA); Object.assign(S, CLASS_SPEC); // v140: fisika kasar + jenis suara mesin mobil Le Mans/DTM
 const dflt = id => { const y = +(/\d{4}/.exec(id) || [2022])[0]; return [ERA[y] ? y : y >= 2026 ? 2026 : 2022, 'B', {}, 't6m']; };
 export function carPerf(id) { const [era, tier, b = {}] = S[id] || dflt(id), e = ERA[era], t = TIER[tier] - 1;
   return { pw: +clamp(e.pw * (1 + t * 0.9 + (b.pw || 0)), 0.6, 1.15).toFixed(4), aero: +clamp(e.aero * (1 + t + (b.aero || 0)), 0.5, 1.15).toFixed(4), grip: +clamp(e.grip * (1 + t * 0.7 + (b.grip || 0)), 0.8, 1.12).toFixed(4), brk: +clamp(e.brk * (1 + t * 0.4), 0.75, 1.1).toFixed(4), susp: clamp(e.susp + t * 2, 0, 0.8) }; }

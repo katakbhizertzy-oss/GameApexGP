@@ -4,7 +4,7 @@
 // Suara mesin pemain sendiri tetap dari audioUpdate() di main.js (2D); modul ini hanya menambah suara lawan. Semua keluaran lewat bus `eng` supaya slider volume berlaku.
 import * as THREE from 'three';
 import { createVoice } from './enginesamples.js?v=103';
-import { voiceSpec, SND } from './carspec.js?v=101';
+import { voiceSpec, SND } from './carspec.js?v=140';
 export const A3 = { voices: 4, range: 110, ref: 7, rolloff: 1.6, c: 343 };
 const clamp = (x, a, b) => Math.min(b, Math.max(a, x));
 export function createAudio3D(AC, scene, camera, out, opt = {}) {
