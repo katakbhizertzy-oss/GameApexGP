@@ -234,7 +234,7 @@ function roofAt(m, eye, nm) { if (_roofC.has(nm)) return _roofC.get(nm); m.updat
   for (const h of _rc.intersectObject(m, true)) { let w = false; for (let q = h.object; q; q = q.parent) if (/^W_/.test(q.name)) w = true; if (w) continue; y = m.worldToLocal(h.point.clone()).y; break; } _roofC.set(nm, y); return y; }
 function fitDriver(d, m, eye, nm) { const roof = roofAt(m, eye, nm); if (roof == null || roof <= eye.y + 0.05) return; const g = d.parent; g.updateMatrixWorld(true);
   const bb = new THREE.Box3().setFromObject(d).applyMatrix4(g.matrixWorld.clone().invert()), ht = bb.max.y - d.position.y, allowed = roof - 0.03 - d.position.y; if (!(ht > allowed) || !(ht > 0.01)) return;
-  const drop = Math.min((ht - allowed) * 0.5, 0.05); d.position.y -= drop; const s = Math.min(1, Math.max(0.6, (allowed + drop) / ht)); d.scale.setScalar(s); }
+  const drop = Math.min((ht - allowed) * 0.6, 0.14); d.position.y -= drop; const a2 = allowed + drop, s = Math.min(1, Math.max(0.55, a2 / ht)); d.scale.setScalar(s); const over = ht * s - a2; if (over > 0) d.position.y -= Math.min(over, 0.06); }
 function addDriver(inner, m, eye, wheel, lite, big, drv) { // inner = grup pembawa model; driver sengaja TIDAK ditempel ke m (m bisa model bersama di cache `ready`)
   const driverSrc = driverSrcs[drv] || driverSrcs.senna; if (!driverSrc) return null;
   try { const g = new THREE.Group(); g.name = 'driver'; g.position.copy(m.position); g.quaternion.copy(m.quaternion); g.scale.copy(m.scale);
