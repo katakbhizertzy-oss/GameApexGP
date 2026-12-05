@@ -1,6 +1,6 @@
 // v35 GARASI TIM (gaya pemilih tim F1 2020): ubin logo tim di bawah, mobil 3D di tengah, latar studio berwarna tim.
 // Mobil dikelompokkan per tim (teams.js). Tim tanpa model tetap tampil redup supaya mudah ditambah nanti.
-import { TEAMS, TEAM_BY_ID, groupByTeam, teamOf, logoTextColor, tileOn, mixHex } from './teams.js?v=151';
+import { TEAMS, TEAM_BY_ID, groupByTeam, teamOf, logoTextColor, tileOn, mixHex } from './teams.js?v=152';
 const LKEY = 'apex-teamlogo'; let custom = {}; try { const o = JSON.parse(localStorage.getItem(LKEY) || '{}'); if (o && typeof o === 'object') custom = o; } catch (e) { }
 const saveCustom = () => { try { localStorage.setItem(LKEY, JSON.stringify(custom)); return true; } catch (e) { return false; } };
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));

@@ -4,7 +4,7 @@ import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { P } from './sim.js';
-import { CLASS_CARS, CLASS_ROOF } from './classes.js?v=151';
+import { CLASS_CARS, CLASS_ROOF } from './classes.js?v=152';
 import { applyLivery } from './livery3d.js?v=94'; // v34: Livery Studio
 export const CARS = [
   { id: 'sf19', name: 'SF-19', year: 2019, file: 'models/sf19.glb?v=79', desc: 'Era V6 hybrid 2019 · merah klasik', mb: 19, color: '#b5121b' },
@@ -197,7 +197,7 @@ function ikArm(a, H) { const S = a.S, L1 = a.L1, L2 = a.L2, d = _ikd.subVectors(
 const _eu = new THREE.Euler(), _pv = new THREE.Vector3(), _hl = new THREE.Vector3(), _sh = new THREE.Vector3(), _iq = new THREE.Quaternion(), PIV = new THREE.Vector3(0, -0.5, -0.1), _cl = (x, a) => Math.max(-a, Math.min(a, x));
 function makeRig(d, wheel, big, ud = {}) { const L1b = ud.L1 || 0.28, L2b = ud.L2 || 0.30, baked = !!ud.L1, headG = d.getObjectByName('headG'), arms = [], ds = d.scale.x || 1, wc = wheel.clone().sub(d.position).divideScalar(ds), gp = big ? WHEEL_GRIP : GRIP, base = d.position.clone(), Wp = wheel.clone();
   for (const [sd, sgn] of [['P', 1], ['N', -1]]) { const up = d.getObjectByName('upper' + sd), fo = d.getObjectByName('fore' + sd); if (!up || !fo) continue; const S = up.position.clone(); let sc = baked ? 1 : ARM_SC;
-    if (big || baked) { const reach = S.distanceTo(new THREE.Vector3(sgn * gp, 0, 0).add(wc)) + 0.07; sc = Math.min(1.55 / ds, Math.max(baked ? 1 : ARM_SC, reach / ((L1b + L2b) * 0.97))); }
+    if ((big || baked) && ds > 0.999) { const reach = S.distanceTo(new THREE.Vector3(sgn * gp, 0, 0).add(wc)) + 0.07; sc = Math.min(1.55 / ds, Math.max(baked ? 1 : ARM_SC, reach / ((L1b + L2b) * 0.97))); }
     up.scale.setScalar(sc); fo.scale.setScalar(sc); arms.push({ up, fo, sgn, S, ax: new THREE.Vector3(sgn, 0, 0), H: new THREE.Vector3(), Hs: new THREE.Vector3(), init: false, L1: L1b * sc, L2: L2b * sc, tw: 0 }); }
   // v28b: gerak tidak kaku: roll/pitch badan memakai spring-damper (sedikit overshoot), tangan mengikuti dengan lag 25 ms, napas, kepala mengantisipasi tikungan (yaw rate) dan menoleh santai saat diam
   let hy = 0, hr = 0, tt = 0, lk = 1e9, act = 0, lr = 0, lrv = 0, lp = 0, lpv = 0, fl = 0, lhit = 0, lg = -1, shT = 9, shSide = 1, mo = 0;
@@ -231,7 +231,7 @@ function addFingers(rot, drvG, lite) { const col = gloveColor(drvG), key = col.g
   const mesh = new THREE.Mesh(fingerGeo(lite), mat); mesh.name = 'fingers'; mesh.castShadow = false; rot.add(mesh); }
 // v145: driver di dalam mobil Le Mans/DTM: ukuran maks. 50%, lalu diturunkan/dikecilkan per mobil supaya kepala+topi tidak menembus atap (tinggi atap tiap mobil = CLASS_ROOF, dihitung offline dari geometri GLB). Model podium berbeda, tidak terpengaruh.
 function fitDriver(d, nm) { let ht = 0.4; try { const g = d.parent; g.updateMatrixWorld(true); const bb = new THREE.Box3().setFromObject(d).applyMatrix4(g.matrixWorld.clone().invert()), h = bb.max.y - d.position.y; if (h > 0.12 && h < 1.5) ht = h; } catch (e) { }
-  let s = 0.5; const roof = CLASS_ROOF[nm]; if (roof != null) { const allowed = roof - 0.025 - d.position.y, need = ht * s - allowed; if (need > 0) { const drop = Math.min(need, 0.1); d.position.y -= drop; s = Math.min(s, Math.max(0.3, (allowed + drop) / ht)); } }
+  let s = 0.5; const roof = CLASS_ROOF[nm]; if (roof != null) { const allowed = roof - 0.05 - d.position.y, need = ht * s - allowed; if (need > 0) { const drop = Math.min(need, 0.16); d.position.y -= drop; s = Math.min(s, Math.max(0.3, (allowed + drop) / ht)); } }
   d.scale.setScalar(s); }
 function addDriver(inner, m, eye, wheel, lite, big, drv) { // inner = grup pembawa model; driver sengaja TIDAK ditempel ke m (m bisa model bersama di cache `ready`)
   const driverSrc = driverSrcs[drv] || driverSrcs.senna; if (!driverSrc) return null;

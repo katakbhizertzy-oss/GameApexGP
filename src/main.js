@@ -1,4 +1,4 @@
-import { clsOf, firstCarOf } from './classes.js?v=151';
+import { clsOf, firstCarOf } from './classes.js?v=152';
 import './glbgz.js?v=3'; // LITE: model .glb.gz + cache permanen
 import { initMultiplayer } from './multiplayer.js?v=2'; // MULTIPLAYER oleh @Zakhwaz
 import { loadLod, buildMap, bindVisual, makeController, setLevel } from './carlod.js?v=1';
@@ -19,7 +19,7 @@ import { themeFor, RainFX } from './weather.js';
 import { physicsFor, resolveEnv, autoTyre, WEATHERS, TODS } from './env.js';
 import { buildArena } from './arena.js?v=148'; import { REAL_LAYOUTS, REAL_IDS } from './realtracks.js'; import { buildRealArena, preloadReal, realCached, freeReal } from './realarena.js';
 import { preloadTrees } from './scenery.js';
-import { CARS, PACKS, inPack, isSpecial, loadModel, unloadModel, ready, makeVisual, makeProxy, carQuality, setCoat, DRIVER_IDS, loadDriver, preferDriver } from './cars.js?v=151';
+import { CARS, PACKS, inPack, isSpecial, loadModel, unloadModel, ready, makeVisual, makeProxy, carQuality, setCoat, DRIVER_IDS, loadDriver, preferDriver } from './cars.js?v=152';
 import { createLiveryStudio, liveryForCar, attachWrapTo } from './livery-ui.js?v=100'; // v99: livery sendiri (UV penuh) oleh @Zakhwaz
 import { padRead } from './gamepad.js?v=116'; import { createGarage } from './garage.js?v=141'; // v35: garasi per tim // v34: Livery Studio
 import { createChars, CHAR_INFO } from './charselect.js?v=113';
@@ -27,7 +27,7 @@ import * as PC from './podiumchars.js?v=5';   // v125: karakter beranimasi di po
 import { initCareer } from './career/ui.js?v=126';
 import * as sfx from './career/sfx.js?v=134';
 import * as fxs from './fxsound.js?v=86'; import { createRadio } from './radio.js?v=131'; import { updateAwareness } from './awareness.js?v=79'; // v29
-import { createAudio3D } from './audio3d.js?v=103'; import { carPerf, engineSpec, statLine, voiceSpec } from './carspec.js?v=151'; import { calibratePerf, needsText } from './trackcal.js?v=86'; import { makeEngineNodes, updateEngine } from './enginesound.js?v=79'; import { createVoice } from './enginesamples.js?v=103'; // v43: suara mesin dari sampel // v23: audio kontekstual 3D (mesin lawan)
+import { createAudio3D } from './audio3d.js?v=103'; import { carPerf, engineSpec, statLine, voiceSpec } from './carspec.js?v=152'; import { calibratePerf, needsText } from './trackcal.js?v=86'; import { makeEngineNodes, updateEngine } from './enginesound.js?v=79'; import { createVoice } from './enginesamples.js?v=103'; // v43: suara mesin dari sampel // v23: audio kontekstual 3D (mesin lawan)
 import { lensUniforms, postFragment, postVertex, LensDrops } from './lensfx.js?v=79'; // v23: efek lensa (rintik air + motion blur)
 import { isSettled, rawFromRace, H as RH } from './career/runner.js';
 import { Recorder, ReplayPlayer } from './replay.js?v=86'; import { Director } from './director.js?v=86'; import { createAmbience } from './ambience.js?v=86'; import { createNightRain } from './nightrain.js?v=86'; import { updateGestures, clearGestures } from './gestures.js?v=86'; import { createDayFx, DAYGRADE } from './dayfx.js?v=87'; // v33
