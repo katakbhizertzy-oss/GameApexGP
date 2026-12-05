@@ -1,4 +1,4 @@
-import { CLASS_TEAMS } from './classes.js?v=145';
+import { CLASS_TEAMS } from './classes.js?v=151';
 // v35 GARASI TIM — daftar tim (nama resmi), warna gradasi latar, logo, dan pemetaan mobil -> tim.
 // CARA MENAMBAH MOBIL BARU: taruh file .glb di models/, lalu tambahkan 1 baris di CARS (cars.js) dengan  team: 'alpine'  (id tim di bawah).
 // Mobil tanpa field team dicari di CAR_TEAM; kalau tak ada juga, masuk tim "Lainnya". Tim tanpa mobil tetap tampil (ubin redup "model belum ada").
@@ -54,7 +54,7 @@ TEAMS.push(...CLASS_TEAMS); // v140: tim garasi Le Mans + DTM
 export const TEAM_BY_ID = Object.fromEntries(TEAMS.map(t => [t.id, t]));
 // mobil -> tim (id mobil di CARS). Tambah baris di sini ATAU isi field team di CARS.
 export const CAR_TEAM = {
-  w13: 'mercedes', w15: 'mercedes', f14_mercedes: 'mercedes', f13_mercedes: 'mercedes',
+  f175: 'ferrari', w13: 'mercedes', w15: 'mercedes', f14_mercedes: 'mercedes', f13_mercedes: 'mercedes',
   rb21: 'redbull', rb22: 'redbull', f14_redbull: 'redbull', f13_redbull: 'redbull', f10_redbull: 'redbull',
   sf19: 'ferrari', sf26: 'ferrari', f14_ferrari: 'ferrari', f13_ferrari: 'ferrari', f10_ferrari: 'ferrari',
   mcl35m: 'mclaren', mcl40: 'mclaren', f14_mclaren: 'mclaren', f13_mclaren: 'mclaren', f10_mclaren: 'mclaren',

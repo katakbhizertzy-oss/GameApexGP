@@ -2,7 +2,7 @@
 // (2) PIT: pistol angin roda (4 roda, lepas lalu pasang), dentuman dongkrak, bunyi batas kecepatan pit lane, semua diposisikan menurut jarak dan sisi dari kamera;
 // (3) LAWAN: decit ban lawan terdekat (3 suara), pindah gigi dan letupan lawan, hantaman antar-mobil, getar kerb, gemuruh guntur mengikuti kilat. Semua sintetis lewat WebAudio.
 import { noise, burst, tone, shift as fxShift, backfire } from './fxsound.js?v=86';
-import { engineSpec } from './carspec.js?v=140';
+import { engineSpec } from './carspec.js?v=151';
 const clamp = (x, a, b) => Math.min(b, Math.max(a, x));
 export function createAmbience(AC, out, camera) {
   const pan = AC.createStereoPanner ? () => AC.createStereoPanner() : null, bus = AC.createGain(); bus.gain.value = 1; bus.connect(out);

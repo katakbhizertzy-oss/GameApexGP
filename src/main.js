@@ -1,9 +1,9 @@
-import { clsOf, firstCarOf } from './classes.js?v=145';
+import { clsOf, firstCarOf } from './classes.js?v=151';
 import './glbgz.js?v=3'; // LITE: model .glb.gz + cache permanen
 import { initMultiplayer } from './multiplayer.js?v=2'; // MULTIPLAYER oleh @Zakhwaz
 import { loadLod, buildMap, bindVisual, makeController, setLevel } from './carlod.js?v=1';
 import { GhostLap } from './ghost.js?v=1';
-import { initPhoto } from './photo.js?v=1';
+import { initPhoto } from './photo.js?v=2';
 import { installAudioFix } from './audiofix.js?v=1'; // OPTIMASI mobil lawan (LOD + culling) oleh @Zakhwaz
 import * as THREE from 'three';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
@@ -19,7 +19,7 @@ import { themeFor, RainFX } from './weather.js';
 import { physicsFor, resolveEnv, autoTyre, WEATHERS, TODS } from './env.js';
 import { buildArena } from './arena.js?v=148'; import { REAL_LAYOUTS, REAL_IDS } from './realtracks.js'; import { buildRealArena, preloadReal, realCached, freeReal } from './realarena.js';
 import { preloadTrees } from './scenery.js';
-import { CARS, PACKS, inPack, isSpecial, loadModel, unloadModel, ready, makeVisual, makeProxy, carQuality, setCoat, DRIVER_IDS, loadDriver, preferDriver } from './cars.js?v=146';
+import { CARS, PACKS, inPack, isSpecial, loadModel, unloadModel, ready, makeVisual, makeProxy, carQuality, setCoat, DRIVER_IDS, loadDriver, preferDriver } from './cars.js?v=151';
 import { createLiveryStudio, liveryForCar, attachWrapTo } from './livery-ui.js?v=100'; // v99: livery sendiri (UV penuh) oleh @Zakhwaz
 import { padRead } from './gamepad.js?v=116'; import { createGarage } from './garage.js?v=141'; // v35: garasi per tim // v34: Livery Studio
 import { createChars, CHAR_INFO } from './charselect.js?v=113';
@@ -27,7 +27,7 @@ import * as PC from './podiumchars.js?v=5';   // v125: karakter beranimasi di po
 import { initCareer } from './career/ui.js?v=126';
 import * as sfx from './career/sfx.js?v=134';
 import * as fxs from './fxsound.js?v=86'; import { createRadio } from './radio.js?v=131'; import { updateAwareness } from './awareness.js?v=79'; // v29
-import { createAudio3D } from './audio3d.js?v=103'; import { carPerf, engineSpec, statLine, voiceSpec } from './carspec.js?v=140'; import { calibratePerf, needsText } from './trackcal.js?v=86'; import { makeEngineNodes, updateEngine } from './enginesound.js?v=79'; import { createVoice } from './enginesamples.js?v=103'; // v43: suara mesin dari sampel // v23: audio kontekstual 3D (mesin lawan)
+import { createAudio3D } from './audio3d.js?v=103'; import { carPerf, engineSpec, statLine, voiceSpec } from './carspec.js?v=151'; import { calibratePerf, needsText } from './trackcal.js?v=86'; import { makeEngineNodes, updateEngine } from './enginesound.js?v=79'; import { createVoice } from './enginesamples.js?v=103'; // v43: suara mesin dari sampel // v23: audio kontekstual 3D (mesin lawan)
 import { lensUniforms, postFragment, postVertex, LensDrops } from './lensfx.js?v=79'; // v23: efek lensa (rintik air + motion blur)
 import { isSettled, rawFromRace, H as RH } from './career/runner.js';
 import { Recorder, ReplayPlayer } from './replay.js?v=86'; import { Director } from './director.js?v=86'; import { createAmbience } from './ambience.js?v=86'; import { createNightRain } from './nightrain.js?v=86'; import { updateGestures, clearGestures } from './gestures.js?v=86'; import { createDayFx, DAYGRADE } from './dayfx.js?v=87'; // v33
@@ -43,6 +43,8 @@ const GF_KEYS = ['hemat', 'rendah', 'sedang', 'tinggi', 'ultra', 'autentik']; //
 const DEF = { driver: 'senna', car: 'sf19', track: 'apex', rec: {}, gfx: 'tinggi', boost: 'off', tod: 'bawaan', weather: 'cerah', control: 'button', sound: true, shake: 1, mirror: false, lapInvalid: true, radio: 'suara', engFx: true, fov: 75, rules: true, autoGfx: true, laps: 3, diff: 'sedang', nAI: 11, slot: 5, field: 'mix', cls: 'f1', gyroInv: false, steerSens: 1, assistLvl: 1, asCorner: true, asSpeed: true, ctlSmooth: 1, autoFs: true, ambFx: true, nightFx: true, gestFx: true, dayFx: true, setup: { bias: .58, wingF: 5, wingR: 5, arb: .55, spring: 1.0, diff: .5, compound: 'medium', pressF: 22, pressR: 21, camberF: -3, camberR: -1.8, toeF: 0.1, rideF: 32, rideR: 38, damp: 1, brakeP: 100, fd: 100, engine: 'std', fuel: 60, tcLvl: 4, absLvl: 4 }, vol: { master: .9, music: .5, eng: .8, opp: .8, radio: .8, amb: .8, fx: .8, ui: .8 } };
 let cfg = { ...DEF }; try { const s = JSON.parse(localStorage.getItem('apex-cfg') || '{}'); cfg = { ...DEF, ...s, setup: { ...DEF.setup, ...(s.setup || {}) }, vol: { ...DEF.vol, ...(s.vol || {}) } }; } catch (e) { }
 if (!DRIVER_IDS.includes(cfg.driver)) cfg.driver = 'senna'; if (!GF_KEYS.includes(cfg.gfx)) cfg.gfx = DEF.gfx;
+// v151: darurat tanpa menu: tambahkan ?gfx=tinggi (atau sedang/rendah/hemat/ultra) di akhir alamat untuk memaksa grafis saat memuat.
+try { const pg = new URLSearchParams(location.search).get('gfx'); if (pg && GF_KEYS.includes(pg)) { cfg.gfx = pg; localStorage.setItem('apex-cfg', JSON.stringify(cfg)); } } catch (e) { }
 // v149: kalau sesi sebelumnya mati karena konteks WebGL hilang (memori GPU habis), mulai ulang satu tingkat lebih ringan supaya tidak terjebak 'Error creating WebGL context'.
 try { const lc = localStorage.getItem('apex-ctxlost'); if (lc) { localStorage.removeItem('apex-ctxlost'); const nx = { autentik: 'ultra', ultra: 'tinggi', tinggi: 'sedang' }[cfg.gfx]; if (nx) { window.__apexDown = cfg.gfx + ' → ' + nx; cfg.gfx = nx; localStorage.setItem('apex-cfg', JSON.stringify(cfg)); } } } catch (e) { }
 // v128: pengguna BARU (belum ada setelan tersimpan) di HP lemah mulai dari 'sedang'. Pengguna lama / yang sudah memilih grafis tidak diubah.
@@ -53,7 +55,7 @@ const save = () => { try { localStorage.setItem('apex-cfg', JSON.stringify(cfg))
 // v8 FPS Boost (menu utama): 'off' | 'boost' (optimasi tak terlihat) | 'maks' (+ sedikit kompromi visual). Resolusi TIDAK diturunkan.
 const LITE = () => cfg.gfx === 'hemat', BOOST = () => LITE() || cfg.gfx === 'rendah' || cfg.gfx === 'sedang' || cfg.boost === 'boost' || cfg.boost === 'maks', MAKS = () => LITE() || cfg.boost === 'maks', wantMS = () => (GF[cfg.gfx].aaa && !BOOST()) ? Math.min(4, R.capabilities.maxSamples || 4) : 4; let fN = 0, shF = 0;
 const GF = { hemat: { pr: .65, trees: 0, det: 0, shadow: 0, res: 1, post: false, lite: true }, rendah: { pr: .75, trees: 0, det: 0, shadow: 0, res: 1, post: false }, sedang: { pr: 1, trees: .5, det: 2, shadow: 1024, res: 1, post: false }, tinggi: { pr: 1.5, trees: 1, det: 4, shadow: 2048, res: 2, post: false }, ultra: { pr: 2, trees: 1, det: 6, shadow: 4096, res: 2, post: true },
-  autentik: { pr: 4, trees: 1, det: 99, shadow: 4096, res: 3, post: true, aaa: true } }; // v7: pr 4 = resolusi asli layar (dibatasi devicePixelRatio), tekstur sirkuit 3x, MSAA maks, clearcoat, grading sinema
+  autentik: { pr: 4, trees: 1, det: 99, shadow: 3072, res: 3, post: true, aaa: true } }; // v7: pr 4 = resolusi asli layar (dibatasi devicePixelRatio), tekstur sirkuit 3x, MSAA maks, clearcoat, grading sinema
 
 // ---------- renderer / scene ----------
 const ALLL = { ...LAYOUTS, ...REAL_LAYOUTS };   // v118: sirkuit realistis (GLB asli) dipisah dari LAYOUTS biasa
@@ -119,7 +121,7 @@ function tunePost() { if (!postU) return; const aaa = !!GF[cfg.gfx].aaa; postU.u
 const resize = () => { R.setSize(innerWidth, innerHeight, false); cam.aspect = innerWidth / innerHeight; cam.updateProjectionMatrix(); if (lensU) lensU.uAsp.value = innerWidth / innerHeight; if (lensU2) lensU2.uAsp.value = innerWidth / innerHeight; if (lensComp) { lensComp.setPixelRatio(R.getPixelRatio()); lensComp.setSize(innerWidth, innerHeight); } if (lensDrops) lensDrops.resize(); if (composer) { composer.setPixelRatio(R.getPixelRatio()); composer.setSize(innerWidth, innerHeight); } }; addEventListener('resize', resize); try { lensDrops = new LensDrops($('view')); } catch (e) { console.warn('lens:', e); }
 let arena = null, treeMax = [], arenaRes = 0, pr = 1;
 const noArena = { setLights() { }, setWet() { }, update() { }, trees: null, setShadows() { }, dispose() { }, center: [0, 0] };
-function setPR(p) { pr = p; const v = Math.min(devicePixelRatio, pr); if (R.getPixelRatio() === v) return; R.setPixelRatio(v); resize(); }
+function setPR(p) { pr = p; let v = Math.min(devicePixelRatio, pr); if (cfg.gfx === 'autentik') v = Math.min(v, Math.sqrt(2.2e6 / Math.max(1, innerWidth * innerHeight))); /* v151: batas 2,2 juta piksel di Autentik (buffer MSAA half-float + bloom = ratusan MB memori GPU) */ if (R.getPixelRatio() === v) return; R.setPixelRatio(v); resize(); }
 function applyShadows() { const g = GF[cfg.gfx], on = g.shadow > 0, was = R.shadowMap.enabled; R.shadowMap.enabled = on; sun.castShadow = on;
   if (on && sun.shadow.mapSize.x !== g.shadow) { sun.shadow.mapSize.set(g.shadow, g.shadow); if (sun.shadow.map) { sun.shadow.map.dispose(); sun.shadow.map = null; } }
   if (was !== on) scene.traverse(o => { if (o.material) (Array.isArray(o.material) ? o.material : [o.material]).forEach(m => m.needsUpdate = true); });
@@ -553,7 +555,7 @@ const liveList = () => race.order().map(e => ({ car: e.car, name: e.name, isPlay
 // ---------- v129: instance ghost + mode foto ----------
 const ghost = new GhostLap();
 const photo = initPhoto({ cam, canvas: R.domElement, sky, subjects: () => race ? race.entries.filter(e => e.isPlayer ? playerVis : (e.vis && e.vis.cur)).map(e => ({ name: e.isPlayer ? 'Mobil kamu' : (e.name || 'Lawan'), root: (e.isPlayer ? playerVis : e.vis.cur).root })) : [],
-  renderOnce: () => { if (postWanted && composer) composer.render(0); else if (lensOn && lensComp) lensComp.render(0); else R.render(scene, cam); }, setPR: p => setPR(p), getPR: () => pr, getRatio: () => R.getPixelRatio(), getExposure: () => R.toneMappingExposure, setExposure: v => { R.toneMappingExposure = v; }, onExit: () => scr('pause') });
+  renderOnce: () => { if (postWanted && composer) composer.render(0); else if (lensOn && lensComp) lensComp.render(0); else R.render(scene, cam); }, setPR: p => setPR(p), getPR: () => pr, heavy: () => !!((postWanted && composer) || (lensOn && lensComp) || GF[cfg.gfx].aaa || cfg.gfx === 'ultra'), getRatio: () => R.getPixelRatio(), getExposure: () => R.toneMappingExposure, setExposure: v => { R.toneMappingExposure = v; }, onExit: () => scr('pause') });
 function openReplay() { if (MP && MP.active) { toast('Replay tidak tersedia di multiplayer', 1.6); return; } if (!race || rec.seconds < 3) { toast('Belum ada rekaman replay', 1.6); return; } rpScr = [...document.querySelectorAll('.scr.on')].map(e => e.id); rpPrev = { cam: camMode, hud: $('hud').classList.contains('hide'), touch: $('touch').classList.contains('hide'), mode }; mode = 'replay'; camMode = 2; document.querySelectorAll('.scr').forEach(e => e.classList.remove('on')); $('hud').classList.add('hide'); $('touch').classList.add('hide'); $('rpBtn').classList.add('hide'); rp = new ReplayPlayer(rec, T, e => e.isPlayer ? playerVis : e.vis && e.vis.cur, closeReplay); }
 function closeReplay() { rp = null; mode = rpPrev.mode === 'race' ? 'paused' : rpPrev.mode; camMode = rpPrev.cam; $('hud').classList.toggle('hide', rpPrev.hud); $('touch').classList.toggle('hide', rpPrev.touch); rpScr.forEach(id => $(id) && $(id).classList.add('on')); if (rpPrev.mode === 'race') scr('pause'); }
 function v33Frame(dt) {

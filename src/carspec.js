@@ -1,4 +1,4 @@
-import { CLASS_ERA, CLASS_SPEC } from './classes.js?v=145';
+import { CLASS_ERA, CLASS_SPEC } from './classes.js?v=151';
 // APEX GP v28c — ATRIBUT TIAP MOBIL (kecepatan, aero, grip, rem) berdasarkan riwayat performa nyata + karakter suara mesin tiap mobil.
 // perf = dasar era x faktor tim (hasil klasemen konstruktor musim itu; 2026 = klasemen setelah GP Hungaria/Belanda). Dipakai Car.perf di sim.js (pw=tenaga, aero=downforce, grip=ban, brk=rem) dan
 // Driver.setPerf (AI mengerem/menikung sesuai kemampuan mobilnya). Mode karier/kejuaraan memakai sistem ratingnya sendiri (career/perf.js) dan TIDAK diubah.
@@ -38,7 +38,7 @@ const S = {
   f14_mclaren: [2014, 'B', { pw: 0.01, aero: 0.005 }, 't6m'], f14_forceindia: [2014, 'B', { pw: 0.012, grip: 0.004, aero: -0.004 }, 't6m'], f14_tororosso: [2014, 'D', { pw: -0.02 }, 't6r'], f14_lotus: [2014, 'E', { pw: -0.03 }, 't6r'],
   f14_marussia: [2014, 'F', { pw: -0.015, aero: 0.004 }, 't6f'], f14_sauber: [2014, 'F', { pw: -0.015, aero: -0.012, grip: -0.008 }, 't6f'], f14_caterham: [2014, 'G', { pw: -0.03 }, 't6r'],
   // musim modern
-  sf19: [2019, 'A-', { pw: 0.012, aero: -0.01 }, 't6f'], mcl35m: [2021, 'B+', { pw: 0.005 }, 't6m'], w13: [2022, 'B+', { aero: -0.008 }, 't6m'], amr23: [2022, 'B+', { aero: 0.005 }, 't6m'], w15: [2022, 'B+', {}, 't6m'],
+  sf19: [2019, 'A-', { pw: 0.012, aero: -0.01 }, 't6f'], mcl35m: [2021, 'B+', { pw: 0.005 }, 't6m'], f175: [2022, 'B+', { aero: -0.004 }, 't6f'], w13: [2022, 'B+', { aero: -0.008 }, 't6m'], amr23: [2022, 'B+', { aero: 0.005 }, 't6m'], w15: [2022, 'B+', {}, 't6m'],
   rb21: [2022, 'A-', { aero: 0.01 }, 't6h'], mcl40: [2022, 'S', { aero: 0.01 }, 't6m'],
   // 2026 (klasemen konstruktor): Mercedes > Ferrari > McLaren > Red Bull > ... > Audi > Williams > Aston Martin > Cadillac (0 poin)
   sf26: [2026, 'A', { pw: 0.005 }, 'e6f'], rb22: [2026, 'B+', {}, 'e6r'], r26: [2026, 'C', {}, 'e6a'], amr26: [2026, 'E', { pw: -0.01 }, 'e6h'], mac26: [2026, 'F', { pw: -0.005 }, 'e6f'],
@@ -63,7 +63,7 @@ const S = {
   c34: [2015, 'D', { pw: -0.01 }, 't6f'], rb12: [2016, 'A', { aero: 0.012 }, 't6r'], rb14: [2018, 'A-', { aero: 0.012, pw: -0.01 }, 't6r'], rs18: [2018, 'B', { pw: -0.008 }, 't6r'],
   vf26: [2026, 'C', { pw: 0.002 }, 'e6f'], fw48: [2026, 'D', {}, 'e6r'],
   // v42: 20 mobil klasik. Tier = posisi nyata mobil di musimnya. Suara: mesin NA = v8c (Cosworth/umum), V10/V12/flat-12 = v10f, turbo = t6r (hampiran; belum ada suara turbo 1980-an sendiri).
-  l72: [1972, 'S', {}, 'v8c'], ty72: [1972, 'A', {}, 'v8c'], fd75: [1975, 'E', {}, 'v8c'], f76: [1976, 'S', { pw: 0.01 }, 'v10f'], bt46b: [1978, 'B+', {}, 'v10f'], fw07: [1979, 'A', {}, 'v8c'],
+  l72: [1972, 'S', {}, 'v8c'], l78: [1978, 'A', {}, 'v8c'], ty72: [1972, 'A', {}, 'v8c'], fd75: [1975, 'E', {}, 'v8c'], f76: [1976, 'S', { pw: 0.01 }, 'v10f'], bt46b: [1978, 'B+', {}, 'v10f'], fw07: [1979, 'A', {}, 'v8c'],
   l88: [1981, 'D', {}, 'v8c'], bt52: [1983, 'S', { pw: 0.01 }, 't6r'], mp41: [1983, 'C', {}, 'v8c'], fw08c: [1983, 'B', {}, 'v8c'], ty86: [1986, 'D', {}, 't6r'],
   b190: [1990, 'B+', {}, 'v8c'], j191: [1991, 'C', {}, 'v8c'], mp46: [1991, 'S', { pw: 0.01 }, 'v10f'], fw14: [1992, 'S+', { aero: 0.012 }, 'v10f'], b194: [1994, 'A', {}, 'v8c'],
   f412: [1994, 'B', { pw: 0.01 }, 'v10f'], f310: [1997, 'A', { pw: 0.008 }, 'v10f'], mp412: [1997, 'B+', {}, 'v10f'], mp413: [2000, 'S', {}, 'v10f'],
@@ -101,7 +101,7 @@ const POOL = {
   h6a: { f: ['h6_era', 'h6_v18'], r: ['h6_v18', 'h6_era'], m: ['h6_era'], h: ['h6_v18'], c: ['h6_era', 'h6_v18'], a: ['h6_era'] },     // hybrid 2014-2021
   h6b: { f: ['h6_lec'], r: ['h6_max'], m: ['h6_rus', 'h6_lan'], h: ['h6_max'], c: ['h6_lan', 'h6_rus', 'h6_lec', 'h6_max'], a: ['h6_lan'] },  // hybrid 2022-2026 (rekaman 2025)
 };
-const OVR = { l72: { trim: 0.80 }, ty72: { trim: 0.80 }, fd75: { trim: 0.80 }, fw07: { trim: 0.82 }, l88: { trim: 0.82 }, mp41: { trim: 0.82 }, fw08c: { trim: 0.82 },
+const OVR = { l72: { trim: 0.80 }, l78: { trim: 0.80 }, ty72: { trim: 0.80 }, fd75: { trim: 0.80 }, fw07: { trim: 0.82 }, l88: { trim: 0.82 }, mp41: { trim: 0.82 }, fw08c: { trim: 0.82 },
   f76: { ev: 6, trim: 0.80, eng: 'v10' }, bt46b: { ev: 6, trim: 0.80, eng: 'v10' }, bt52: { ev: 2, trim: 1.30, tur: 0.35, eng: 'h6a' }, ty86: { ev: 3, trim: 1.02, tur: 0.30, eng: 'h6a' },
   b190: { trim: 0.97 }, j191: { trim: 0.97 }, b194: { trim: 0.95 }, f412: { ev: 6, trim: 0.95, eng: 'v10', bank: 'v10_msc' }, mp46: { ev: 6, trim: 0.95, eng: 'v10', bank: 'v10_sen' },
   fw14: { bank: 'v10_ra' }, fw19: { bank: 'v10_ra' }, f310: { bank: 'v10_msc' }, mp412: { bank: 'v10_a05' }, mp413: { bank: 'v10_a05' } };   // rekaman yang paling masuk akal untuk mobil 90-an (Renault V10, Honda V10 Senna, Ferrari V10/V12, Mercedes V10)

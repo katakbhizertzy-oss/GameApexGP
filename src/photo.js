@@ -63,7 +63,7 @@ export function initPhoto(X) {
   async function shoot() {
     if (busy || !st.on) return; busy = true; const cv = X.canvas, oldPR = X.getPR(); let raised = false, blob = null;
     try {
-      const want = Math.min(devicePixelRatio || 1, 3, Math.sqrt(7e6 / Math.max(1, innerWidth * innerHeight))); // tajam, tapi aman untuk memori GPU HP
+      const want = Math.min(devicePixelRatio || 1, 3, Math.sqrt((X.heavy && X.heavy() ? 3e6 : 7e6) / Math.max(1, innerWidth * innerHeight))); // v150: dengan pasca-proses/MSAA (Ultra, Autentik, efek lensa) batas 3 juta piksel; 7 juta piksel di buffer half-float 4x MSAA = konteks WebGL mati
       if (want > X.getRatio() + 0.05) { try { X.setPR(want); raised = true; } catch (e) { raised = false; } }
       X.renderOnce(); blob = await new Promise(res => { try { cv.toBlob(res, 'image/jpeg', 0.94); } catch (e) { res(null); } }); // toBlob mengambil gambar SAAT dipanggil (setelah render, tugas yang sama)
     } catch (e) { blob = null; } finally { if (raised) { try { X.setPR(oldPR); } catch (e) { } } }

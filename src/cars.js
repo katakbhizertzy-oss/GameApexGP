@@ -4,12 +4,13 @@ import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { P } from './sim.js';
-import { CLASS_CARS, CLASS_ROOF } from './classes.js?v=145';
+import { CLASS_CARS, CLASS_ROOF } from './classes.js?v=151';
 import { applyLivery } from './livery3d.js?v=94'; // v34: Livery Studio
 export const CARS = [
   { id: 'sf19', name: 'SF-19', year: 2019, file: 'models/sf19.glb?v=79', desc: 'Era V6 hybrid 2019 · merah klasik', mb: 19, color: '#b5121b' },
   { id: 'mcl35m', name: 'MCL35M', year: 2021, file: 'models/mcl35m.glb?v=79', desc: 'Era 2021 · ringan dan lincah', mb: 4.5, color: '#ff8000' },
   { id: 'w13', name: 'W13 Concept', year: 2022, file: 'models/w13.glb?v=79', desc: 'Era ground-effect 2022 · konsep', mb: 5.6, color: '#9aa0a6' },
+  { id: 'f175', name: 'Ferrari F1-75', year: 2022, team: 'ferrari', v42: true, file: 'models/f175.glb?v=151', desc: 'Musim 2022 · Scuderia Ferrari F1-75, era ground-effect', mb: 3.0, color: '#e10600' },
   { id: 'amr23', name: 'AMR23', year: 2023, file: 'models/amr23.glb?v=79', desc: 'Musim 2023 · Aston Martin hijau-teal, bodi 1 mesh, setir McLaren animasi', mb: 8.5, color: '#0f8f80' },
   { id: 'w15', name: 'W15', year: 2024, file: 'models/w15.glb?v=79', desc: 'Era 2024 · silver arrow', mb: 6.4, color: '#aeb4ba' },
   { id: 'rb21', name: 'RB21', year: 2025, file: 'models/rb21.glb?v=79', desc: 'Musim 2025 · Red Bull Racing, biru tua', mb: 10.1, color: '#1b2a5c' },
@@ -80,6 +81,7 @@ export const CARS = [
   { id: 'fw48', name: 'Williams FW48', year: 2026, pack: 'f26', team: 'williams', v41: true, file: 'models/fw48.glb?v=97', desc: 'Musim 2026 · Atlassian Williams F1 Team, biru tua, era 2026', mb: 6.1, color: '#0a1c5a' },
   // ---- v42: 20 MOBIL KLASIK (1972-1998). Dibuat oleh tools/v42/normalize_v42.py. Roda berputar/berbelok, suspensi, driver, setir, dan Livery Studio sama dengan mobil lain.
   { id: 'l72', name: 'Lotus 72D', year: 1972, pack: 'f70', team: 'lotus', v42: true, file: 'models/l72.glb?v=98', desc: 'Musim 1972 · John Player Special Lotus, hitam-emas, juara dunia 1972 (era V8 Cosworth)', mb: 1.7, color: '#4a4a4a' },
+  { id: 'l78', name: 'Lotus 78', year: 1977, pack: 'f70', team: 'lotus', v42: true, file: 'models/l78.glb?v=151', desc: 'Musim 1977 · John Player Special Lotus 78, pelopor ground effect (era V8 Cosworth)', mb: 2.8, color: '#141414' },
   { id: 'ty72', name: 'Tyrrell 002', year: 1972, pack: 'f70', team: 'tyrrell', v42: true, file: 'models/ty72.glb?v=98', desc: 'Musim 1972 · Elf Team Tyrrell, biru tua (era V8 Cosworth)', mb: 1.0, color: '#0a2a8c' },
   { id: 'fd75', name: 'Fittipaldi FD02', year: 1975, pack: 'f70', team: 'fittipaldi', v42: true, file: 'models/fd75.glb?v=98', desc: 'Musim 1975 · Copersucar-Fittipaldi, putih (era V8 Cosworth)', mb: 4.4, color: '#d8d8dc' },
   { id: 'f76', name: 'Ferrari 312T', year: 1976, pack: 'f70', team: 'ferrari', v42: true, file: 'models/f76.glb?v=98', desc: 'Musim 1976 · Scuderia Ferrari, rosso corsa, mesin flat-12 dengan airbox tinggi', mb: 3.1, color: '#b20808' },
