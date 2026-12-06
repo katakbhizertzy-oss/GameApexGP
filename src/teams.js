@@ -1,4 +1,4 @@
-import { CLASS_TEAMS } from './classes.js?v=152';
+import { CLASS_TEAMS } from './classes.js?v=153';
 // v35 GARASI TIM — daftar tim (nama resmi), warna gradasi latar, logo, dan pemetaan mobil -> tim.
 // CARA MENAMBAH MOBIL BARU: taruh file .glb di models/, lalu tambahkan 1 baris di CARS (cars.js) dengan  team: 'alpine'  (id tim di bawah).
 // Mobil tanpa field team dicari di CAR_TEAM; kalau tak ada juga, masuk tim "Lainnya". Tim tanpa mobil tetap tampil (ubin redup "model belum ada").
