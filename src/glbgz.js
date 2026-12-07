@@ -7,7 +7,7 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 // v138: ALAMAT ASET JARAK JAUH. Isi window.APEX_ASSET_BASE di assets-config.js (mis. Hugging Face / Cloudflare R2) -> semua models/... diambil dari sana, bukan dari GitHub Pages.
 const BASE = String(window.APEX_ASSET_BASE || '').trim().replace(/\/*$/, '/'), REMOTE = BASE.length > 1;
 const remap = u => REMOTE && /^(\.\/)?models\//.test(u) ? BASE + u.replace(/^(\.\/)?models\//, '') : u;
-const CACHE_VER = 1, CACHE_NAME = 'apexgp-glb-v' + CACHE_VER;
+const CACHE_VER = 2, CACHE_NAME = 'apexgp-glb-v' + CACHE_VER;
 const orig = GLTFLoader.prototype.load;
 let cachePromise = null;
 const openCache = () => cachePromise || (cachePromise = (typeof caches !== 'undefined' ? caches.open(CACHE_NAME) : Promise.reject(new Error('no cache'))).catch(() => null));
