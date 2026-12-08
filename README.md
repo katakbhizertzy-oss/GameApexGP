@@ -1027,3 +1027,9 @@ Tambahan 126 desain baru di sembilan tema yang sama (Klasik 14 · Film 13 · Ani
 - **Belum dibuat** (rig tulang bernama rusak/aneh, butuh pemetaan manual): Dante (DMC3), Hatsune Miku, Sonido Kanade, Joker (Persona 5), Sora (Kingdom Hearts), Giorno Giovanna, Stelle (HSR), Teto.
 - **Alat** (`tools/v50`, turunan v49): keluarga rig `caps` (Goku/Saitama/Genos), `aerith`, `grimm`, `link`; `biped` kini menerima awalan `Bip01`/`Bip001` dan `Neck0`; `autoprop` dipakai juga untuk Saitama/Genos (tangan/gada kloningan).
 - Belum diuji di browser/HP. Lisensi model belum dicek.
+
+
+## v3 (180 mobil baru)
+- Dari GLB asli tanpa dekimasi: geometri & tekstur tetap, mesh digabung per material, roda dipecah ke node `W_FL/W_FR/W_RL/W_RR`, depan = +Z, ban menyentuh y=0, `userData`: eye, steer, height, wheelsRadius.
+- Model kembar bernama `(v2)`; id berakhiran `_v3` (kembar: `_v3_v2`).
+- Unggah model: `sh upload-v3.sh` di folder berisi `ApexGP-V3-part*.zip` (Termux).
