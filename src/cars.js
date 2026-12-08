@@ -4,7 +4,7 @@ import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { P } from './sim.js';
-import { CLASS_CARS, CLASS_ROOF } from './classes.js?v=153';
+import { CLASS_CARS, CLASS_ROOF } from './classes.js?v=154';
 import { applyLivery } from './livery3d.js?v=94'; // v34: Livery Studio
 export const CARS = [
   { id: 'sf19', name: 'SF-19', year: 2019, file: 'models/sf19.glb?v=79', desc: 'Era V6 hybrid 2019 · merah klasik', mb: 19, color: '#b5121b' },
