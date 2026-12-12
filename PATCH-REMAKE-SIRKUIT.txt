@@ -1,0 +1,21 @@
+PATCH REMAKE SIRKUIT (v155)
+============================================
+YANG DIUBAH (timpa file di repo GitHub):
+  src/realdata_fix.js   (BARU, data 4 sirkuit hasil remake)
+  src/realtracks.js     (membaca realdata_fix.js, menimpa data lama)
+  src/main.js           (versi cache realtracks naik ke ?v=2)
+  index.html            (main.js ?v=155 -> paksa browser ambil ulang)
+GLB / Hugging Face: TIDAK ADA YANG DIUBAH. Tidak perlu upload ulang, tidak perlu part1/part2.
+  (Tembok tak kelihatan itu bukan dari GLB, tapi dari data jalur di kode.)
+
+SIRKUIT YANG SUDAH DIREMAKE (diekstrak ulang dari GLB asli):
+  Suzuka 2001 (figure-8 utuh, tidak ada rute ganda) | Magny-Cours 2019 | Montreal 2019 | ESDA Nurburgring GP
+TIDAK DISENTUH: Albert, COTA, Monza, Bahrain, Zolder, Shanghai, Daytona + semua sirkuit lama lain.
+
+YANG BELUM (butuh kerja per sirkuit, jangan dipakai dulu): nbr16, nbr22, Bugatti, Sarthe,
+  Kleine Nordschleife, Le Mans Karting, Sachsenring, Yas Marina, Zandvoort -> data lama tetap dipakai.
+
+ATURAN BARU TEMBOK: jarak tembok selalu >= tepi aspal + 1 m (dicek otomatis di semua titik).
+  Tembok diambil dari pagar/dinding asli di GLB (tinggi >= 0.5 m, setinggi permukaan jalan,
+  jadi jembatan/underpass tidak ikut), dan jalan lain (pit) dianggap tembok.
+Skrip pembuat ada di tools/remake/ (Python).
