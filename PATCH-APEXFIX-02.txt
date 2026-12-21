@@ -1,0 +1,6 @@
+ApexFix-02 (KUMULATIF: sudah mencakup 01)
+Suzuka 2001, Magny-Cours : DIKUNCI (sudah dites perfect)
+Montreal, ESDA Nurburgring : perbaikan dari 01
+Sachsenring 2020 : BARU
+Belum (data lama dipakai): nbr16, nbr22, Bugatti, Sarthe, Kleine Nordschleife, Le Mans Karting, Yas Marina, Zandvoort
+Tiap sirkuit = satu berkas src/fix/real_<nama>.js

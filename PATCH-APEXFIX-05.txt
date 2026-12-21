@@ -1,0 +1,6 @@
+ApexFix-05 (KUMULATIF: mencakup 01, 02, 03, 04)
+Dikunci: Suzuka 2001, Magny-Cours
+Perbaikan: Montreal, ESDA Nurburgring
+Baru: Sachsenring 2020, Bugatti 2017 (belum diverifikasi penuh), Yas Marina 2021 (model skala ~0.5),
+      Le Mans Karting (bagian paddock di ujung lurusan kiri perlu dites)
+Belum (data lama): nbr16, nbr22, Zandvoort, Sarthe, Kleine Nordschleife
