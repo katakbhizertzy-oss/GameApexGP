@@ -1,0 +1,4 @@
+PATCH V4 - 235 mobil baru (158 DTM/GT3, 67 Le Mans, 10 Formula)
+1. Upload dulu modelnya ke Hugging Face:  sh upload-v4.sh  (di Termux)
+2. Timpa file di repo GitHub dengan isi zip ini (folder src/ + upload-v4.sh + PATCH-V4.txt).
+Mobil lama tidak diubah.
