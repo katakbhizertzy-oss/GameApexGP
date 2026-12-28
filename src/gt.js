@@ -21,5 +21,5 @@ addEventListener('pointerup', e => {
 });
 new MutationObserver(() => { const s = $('gSweep'); s.classList.remove('run'); void s.offsetWidth; s.classList.add('run'); })
   .observe($('gInfoT'), { childList: true });
-for (const [id, v] of [['fxOff', '0'], ['fxOn', '1']])
+for (const [id, v] of [['fxOff', '0'], ['fxLite', '0.55'], ['fxOn', '1']])
   $(id).addEventListener('click', () => document.querySelectorAll(`#fxBox .chip[data-v="${v}"]`).forEach(c => c.click()));

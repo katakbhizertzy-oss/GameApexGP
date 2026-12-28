@@ -42,3 +42,12 @@ h1::after{width:150px;height:10px;background:linear-gradient(#e10613 50%,#fff 50
 #xTop{font:600 13px var(--disp);color:var(--gold);text-align:center}
 body[data-hud=mini] :is(#mini,#board,#tyres,#info){display:none!important}
 body[data-hud=off] #hud{visibility:hidden}
+/* opsi efek selebar panel */
+#s-settings .scroll>#fxBox,#s-settings .scroll>#xOpts{grid-column:1/-1;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px 18px;align-content:start}
+#fxBox>.lbl,#fxBox>.chips:not([data-key]){grid-column:1/-1}
+/* menu utama tidak terpotong */
+#s-main .menu .nav{grid-template-columns:repeat(2,minmax(0,1fr));overflow-x:hidden;padding-right:2px}
+#s-main .menu .nav .btn14{grid-column:1/-1}
+#s-main .menu .nav small{white-space:normal}
+#s-main .menu .nav .nav4{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px;overflow:hidden}
+#s-main .menu .nav4 .btn{min-width:0;padding:0 4px}

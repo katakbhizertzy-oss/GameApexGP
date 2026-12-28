@@ -1,4 +1,4 @@
-import { gtCam } from './gt.js';
+import { gtCam } from './gt.js?v=159';
 import { clsOf, firstCarOf } from './classes.js?v=155';
 import './glbgz.js?v=5'; // LITE: model .glb.gz + cache permanen
 import { initMultiplayer } from './multiplayer.js?v=2'; // MULTIPLAYER oleh @Zakhwaz
@@ -43,6 +43,7 @@ addEventListener('unhandledrejection', e => { const m = String(e.reason && e.rea
 const GF_KEYS = ['hemat', 'rendah', 'sedang', 'tinggi', 'ultra', 'autentik']; // v10: cfg.gfx tak dikenal (mis. dari versi lain) -> kembali ke default, bukan galat 'reading res'
 const DEF = { driver: 'senna', car: 'sf19', track: 'apex', rec: {}, gfx: 'tinggi', boost: 'off', tod: 'bawaan', weather: 'cerah', control: 'button', sound: true, shake: 1, mirror: false, lapInvalid: true, radio: 'suara', engFx: true, fov: 75, rules: true, autoGfx: true, laps: 3, diff: 'sedang', nAI: 11, slot: 5, field: 'mix', cls: 'f1', gyroInv: false, steerSens: 1, assistLvl: 1, asCorner: true, asSpeed: true, ctlSmooth: 1, autoFs: true, ambFx: true, nightFx: true, gestFx: true, dayFx: true, view: '25', mblur: true, lensFx: true, postFx: true, smokeFx: true, speedFx: true, setup: { bias: .58, wingF: 5, wingR: 5, arb: .55, spring: 1.0, diff: .5, compound: 'medium', pressF: 22, pressR: 21, camberF: -3, camberR: -1.8, toeF: 0.1, rideF: 32, rideR: 38, damp: 1, brakeP: 100, fd: 100, engine: 'std', fuel: 60, tcLvl: 4, absLvl: 4 }, vol: { master: .9, music: .5, eng: .8, opp: .8, radio: .8, amb: .8, fx: .8, ui: .8 } };
 let cfg = { ...DEF }; try { const s = JSON.parse(localStorage.getItem('apex-cfg') || '{}'); cfg = { ...DEF, ...s, setup: { ...DEF.setup, ...(s.setup || {}) }, vol: { ...DEF.vol, ...(s.vol || {}) } }; } catch (e) { }
+for (const k of ['mblur', 'lensFx', 'postFx', 'smokeFx', 'speedFx']) cfg[k] = Number(cfg[k]); // 0 mati, 0.55 lite, 1 penuh
 if (!DRIVER_IDS.includes(cfg.driver)) cfg.driver = 'senna'; if (!GF_KEYS.includes(cfg.gfx)) cfg.gfx = DEF.gfx;
 // v151: darurat tanpa menu: tambahkan ?gfx=tinggi (atau sedang/rendah/hemat/ultra) di akhir alamat untuk memaksa grafis saat memuat.
 try { const pg = new URLSearchParams(location.search).get('gfx'); if (pg && GF_KEYS.includes(pg)) { cfg.gfx = pg; localStorage.setItem('apex-cfg', JSON.stringify(cfg)); } } catch (e) { }
@@ -61,6 +62,7 @@ const GF = { hemat: { pr: .65, trees: 0, det: 0, shadow: 0, res: 1, post: false,
 // ---------- renderer / scene ----------
 const ALLL = { ...LAYOUTS, ...REAL_LAYOUTS };   // v118: sirkuit realistis (GLB asli) dipisah dari LAYOUTS biasa
 const TRACKS = Object.fromEntries(Object.keys(ALLL).map(k => [k, new Track(ALLL[k])]));
+document.querySelector('#s-main .brand .sub').textContent = `Simulator balap F1, Le Mans, dan DTM/GT3 dengan ${CARS.length} mobil dan ${Object.keys(TRACKS).length} sirkuit.`;
 if (!TRACKS[cfg.track]) cfg.track = 'apex';
 let T = TRACKS[cfg.track], theme = THEMES.apex;
 const R = (() => { try { return new THREE.WebGLRenderer({ canvas: $('view'), antialias: cfg.gfx !== 'hemat' && cfg.gfx !== 'rendah', powerPreference: 'high-performance' }); } catch (e) { console.warn('WebGL gagal, coba setelan paling aman', e); return new THREE.WebGLRenderer({ canvas: $('view'), antialias: false }); } })(); // v149: cadangan bila konteks WebGL gagal dibuat
@@ -118,7 +120,9 @@ async function setupPost() { if (composer || postLoading) return; postLoading = 
     // vignette + grading sinema (kontras S-curve, saturasi, nada hangat di highlight/dingin di bayangan), aberasi kromatik tepi layar, grain film halus
     const lensPass = new e.ShaderPass({ uniforms: { ...postU, ...lensUniforms() }, vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }', fragmentShader: postFragment }); cp.addPass(lensPass); lensU = lensPass.uniforms; lensU.uAsp.value = innerWidth / innerHeight; // v23: shader pasca-proses ada di src/lensfx.js (grading lama + rintik air + motion blur). ShaderPass menyalin uniform, jadi nilai lensa ditulis lewat lensU (uniform milik pass); postU lama tidak disentuh
     composer = cp; cp.setPixelRatio(R.getPixelRatio()); cp.setSize(innerWidth, innerHeight); } catch (err) { postWanted = false; showErr('pasca-proses dimatikan: ' + (err.message || err)); } finally { postLoading = false; } }
-function tunePost() { if (!postU) return; const aaa = !!GF[cfg.gfx].aaa; postU.uSat.value = aaa ? 1.12 : 1; postU.uCon.value = aaa ? 1.08 : 1; postU.uCA.value = aaa ? 0.012 : 0; postU.uGrain.value = aaa ? 0.035 : 0; postU.uWarm.value = aaa ? 1 : 0; postU.uAmt.value = aaa ? 0.38 : 0.3; if (bloomP) { bloomP.strength = aaa ? 0.34 : 0.22; bloomP.radius = aaa ? 0.7 : 0.55; bloomP.threshold = aaa ? 0.86 : 0.92; } }
+function tunePost() { if (!postU) return; const aaa = !!GF[cfg.gfx].aaa; postU.uSat.value = aaa ? 1.12 : 1; postU.uCon.value = aaa ? 1.08 : 1; postU.uCA.value = aaa ? 0.012 : 0; postU.uGrain.value = aaa ? 0.035 : 0; postU.uWarm.value = aaa ? 1 : 0; postU.uAmt.value = aaa ? 0.38 : 0.3; if (bloomP) { bloomP.strength = aaa ? 0.34 : 0.22; bloomP.radius = aaa ? 0.7 : 0.55; bloomP.threshold = aaa ? 0.86 : 0.92; }
+    const k = cfg.postFx < 1 ? 0.55 : 1; for (const u of ['uAmt', 'uCA', 'uGrain', 'uWarm']) postU[u].value *= k; postU.uSat.value = 1 + (postU.uSat.value - 1) * k; postU.uCon.value = 1 + (postU.uCon.value - 1) * k;
+    if (bloomP) { bloomP.strength *= k; if (!bloomP.full) { bloomP.full = bloomP.setSize.bind(bloomP); bloomP.setSize = (w, h) => { const r = cfg.postFx < 1 ? 0.55 : 1; bloomP.full(Math.round(w * r), Math.round(h * r)); }; } composer.setSize(innerWidth, innerHeight); } }
 const resize = () => { R.setSize(innerWidth, innerHeight, false); cam.aspect = innerWidth / innerHeight; cam.updateProjectionMatrix(); if (lensU) lensU.uAsp.value = innerWidth / innerHeight; if (lensU2) lensU2.uAsp.value = innerWidth / innerHeight; if (lensComp) { lensComp.setPixelRatio(R.getPixelRatio()); lensComp.setSize(innerWidth, innerHeight); } if (lensDrops) lensDrops.resize(); if (composer) { composer.setPixelRatio(R.getPixelRatio()); composer.setSize(innerWidth, innerHeight); } }; addEventListener('resize', resize); try { lensDrops = new LensDrops($('view')); } catch (e) { console.warn('lens:', e); }
 let arena = null, treeMax = [], arenaRes = 0, pr = 1;
 const noArena = { setLights() { }, setWet() { }, update() { }, trees: null, setShadows() { }, dispose() { }, center: [0, 0] };
@@ -460,7 +464,7 @@ function noseZ(v) { // titik terdepan model di koordinat lokal model (sekali per
   m.traverse(o => { if (!o.isMesh || !o.geometry) return; if (!o.geometry.boundingBox) o.geometry.computeBoundingBox(); bb.copy(o.geometry.boundingBox).applyMatrix4(M.multiplyMatrices(inv, o.matrixWorld)); if (bb.max.z > z) z = bb.max.z; });
   return v._noseZ = z > 0.5 && z < 6 ? z : 3.0; }
 function bodyCam(v, mode, c) { // atur posisi (tmp) dan arah (cam.quaternion) kamera yang menempel di bodi, kembalikan FOV
-  const sp = cfg.speedFx ? Math.min(1, c.speed / 90) : 0; let pitch = 0, yaw = 0, fov = cfg.fov;
+  const sp = cfg.speedFx ? Math.min(1, c.speed / 90) * cfg.speedFx : 0; let pitch = 0, yaw = 0, fov = cfg.fov;
   if (mode === 0) v.eyeWorld(tmp); else {
     if (mode === 1) { tmp.set(0, 1.12, -0.35); fov = 85; }
     else if (mode === 9) { tmp.set(0, v.height + 0.14, v.eye.z - 0.62); pitch = -3; fov = 70 + sp * 8; } // TV Pod: di atas airbox, tepat di belakang helm, memandang lurus ke depan
@@ -590,14 +594,14 @@ async function setupLens() { if (lensComp || lensLoading || lensFail) return; le
   catch (err) { lensFail = true; console.warn('efek lensa (composer minimal) gagal, pakai tetes 2D:', err); } finally { lensLoading = false; } }
 function fxFrame(dt) { const racing = mode === 'race' || mode === 'settle' || mode === 'paused', onPost = postWanted && !!composer;
   if (a3d) { try { a3d.update(dt, race, player, cfg.sound && mode === 'race'); } catch (e) { console.warn('audio 3D:', e); try { a3d.dispose(); } catch (e2) { } a3d = null; } }
-  lensRain += ((racing && cfg.lensFx ? wxPhys.rain : 0) - lensRain) * Math.min(1, dt * 1.2);
-  const bt = mode === 'race' && cfg.mblur ? clamp((player.speed * 3.6 - 140) / 160, 0, 1) * (camMode === 0 ? 0.75 : 1) : 0; blurAmt += (bt - blurAmt) * Math.min(1, dt * 3);
+  lensRain += ((racing ? wxPhys.rain * cfg.lensFx : 0) - lensRain) * Math.min(1, dt * 1.2);
+  const bt = mode === 'race' && cfg.mblur ? clamp((player.speed * 3.6 - 140) / 160, 0, 1) * (camMode === 0 ? 0.75 : 1) * cfg.mblur : 0; blurAmt += (bt - blurAmt) * Math.min(1, dt * 3);
   const need = lensRain > 0.02 || blurAmt > 0.01 || bt > 0 || (racing && cfg.lensFx && wxPhys.rain > 0); if (need && !onPost && !lensComp) setupLens(); lensOn = need && !onPost && !!lensComp;
   for (const u of [lensU, lensU2]) if (u) { u.uRain.value = lensRain; u.uLT.value = tClock; u.uBlur.value = blurAmt; }
   if (lensDrops) lensDrops.update(dt, wxPhys.rain, racing && !onPost && lensFail); }
 const smokeTex = (() => { const c = document.createElement('canvas'); c.width = c.height = 64; const g = c.getContext('2d'), gr = g.createRadialGradient(32, 32, 2, 32, 32, 32); gr.addColorStop(0, 'rgba(235,235,235,.9)'); gr.addColorStop(1, 'rgba(235,235,235,0)'); g.fillStyle = gr; g.fillRect(0, 0, 64, 64); return new THREE.CanvasTexture(c); })();
 const smoke = Array.from({ length: 70 }, () => { const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: smokeTex, transparent: true, depthWrite: false, opacity: 0 })); s.visible = false; s.userData = { life: 0 }; scene.add(s); return s; }); let sk = 0;
-function smokeUpdate(dt) { if (mode === 'race' && playerVis && camMode !== 0) for (let i = 0; i < 4; i++) { if (!playerVis.wheels[i]) continue; const slip = Math.max(Math.abs(player.kap[i]) - 0.2, Math.abs(player.alp[i]) - 0.15); if (slip > 0 && cfg.smokeFx && player.speed > 8 && Math.random() < .5) { const s = smoke[sk++ % smoke.length]; playerVis.wheels[i].o.getWorldPosition(s.position); s.position.y = .15 + (player.gy || 0); s.userData = { life: 1, vx: (Math.random() - .5) * 1.5, vz: (Math.random() - .5) * 1.5 }; s.visible = true; s.scale.setScalar(.6); } }
+function smokeUpdate(dt) { if (mode === 'race' && playerVis && camMode !== 0) for (let i = 0; i < 4; i++) { if (!playerVis.wheels[i]) continue; const slip = Math.max(Math.abs(player.kap[i]) - 0.2, Math.abs(player.alp[i]) - 0.15); if (slip > 0 && player.speed > 8 && Math.random() < .5 * cfg.smokeFx) { const s = smoke[sk++ % smoke.length]; playerVis.wheels[i].o.getWorldPosition(s.position); s.position.y = .15 + (player.gy || 0); s.userData = { life: 1, vx: (Math.random() - .5) * 1.5, vz: (Math.random() - .5) * 1.5 }; s.visible = true; s.scale.setScalar(.6); } }
   for (const s of smoke) if (s.userData.life > 0) { s.userData.life -= dt * 1.1; s.position.y += dt * .8; s.position.x += s.userData.vx * dt; s.position.z += s.userData.vz * dt; s.scale.addScalar(dt * 2.2); s.material.opacity = Math.max(0, s.userData.life) * .5; if (s.userData.life <= 0) s.visible = false; } }
 
 // ---------- setup screen ----------
@@ -792,4 +796,4 @@ $('wkGo').addEventListener('click', () => { sfx.ui('tap'); wkGo(); }); $('wkExit
 requestAnimationFrame(frame);
 
 window.apexShot = () => { window.apexRender(); return $('view').toDataURL('image/png'); };
-import('./extras.js').catch(e => console.warn('fitur tambahan:', e));
+import('./extras.js?v=159').catch(e => console.warn('fitur tambahan:', e));
