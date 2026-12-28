@@ -2,10 +2,10 @@
 <html lang="id"><head><meta charset="utf-8">
 <link rel="manifest" href="manifest.json"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="theme-color" content="#07080b"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#07080a"><title>APEX GP</title>
-<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Saira:wght@400;500;600&family=Saira+Semi+Condensed:wght@500;600;700;800&display=swap"><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600&family=Barlow+Condensed:ital,wght@0,500;0,600;0,700;0,800;1,500;1,600;1,700;1,800&display=swap">
 <link rel="stylesheet" href="src/ui.css?v=26">
-</head><body>
+<link rel="stylesheet" href="src/gt.css"></head><body>
 <canvas id="view"></canvas>
 <div id="hud" class="hide">
  <div class="p" id="posbox"><b id="posn">1</b><span>/ <i id="posof" style="font-style:normal">12</i></span><div class="lapi">LAP <i id="lapn">1</i> / <i id="lapof">3</i></div><b id="penchip" class="hide"></b></div>
@@ -34,8 +34,8 @@
    <div class="nav4"><div class="btn sm2" data-go="garage">Garasi</div><div class="btn sm2" data-go="setup">Setup</div><div class="btn sm2" data-go="settings">Opsi</div><div class="btn sm2" data-go="how">Bantuan</div></div>
   </div></div></div>
  <div class="scr clear" id="s-garage"><div class="gwrap gt">
-  <div class="gtopbar"><div class="chip gtc" id="gLivery">🎨 Livery Studio</div><div class="chip gtc" id="gCond">Kondisi<span id="gCondT"></span></div><div class="chip gtc" id="gLogo">🖼 Logo</div><div class="chip gtc hide" id="gLogoReset">↺ Logo asli</div><input type="file" id="gLogoFile" accept="image/*" class="hide"></div>
-  <div class="gteam"><div class="gtag" id="gTag">PILIH TIM</div><div class="gtline"></div><div class="gtname" id="gName">—</div><div class="gtsub" id="gDesc"></div></div>
+  <div class="gtopbar"><div class="chips" id="gViewMode" data-key="view"><div class="chip" data-v="25">2.5D</div><div class="chip" data-v="3d">3D</div></div><div class="chip gtc" id="gLivery">🎨 Livery Studio</div><div class="chip gtc" id="gCond">Kondisi<span id="gCondT"></span></div><div class="chip gtc" id="gLogo">🖼 Logo</div><div class="chip gtc hide" id="gLogoReset">↺ Logo asli</div><input type="file" id="gLogoFile" accept="image/*" class="hide"></div>
+  <div id="gSweep"></div><div class="gteam"><div class="gtag" id="gTag">PILIH TIM</div><div class="gtline"></div><div class="gtname" id="gName">—</div><div class="gtsub" id="gDesc"></div></div>
   <div class="ginfo"><div class="ginfot"><b id="gInfoT">MODEL</b><i>▲</i></div><div class="ginfod" id="gInfoD"></div></div>
   <div class="gcam" id="gCam"><div class="gcb2" data-v="pan" id="gPan" title="Mode geser">✥</div><div class="gcb2" data-v="zin">＋</div><div class="gcb2" data-v="zout">－</div><div class="gcb2 gcv" data-v="cycle" id="gView">3/4</div></div>
   <div class="gempty hide" id="gEmpty"></div>
@@ -70,7 +70,7 @@
   <div><div class="lbl">Waktu</div><div class="chips" data-key="tod"><div class="chip" data-v="bawaan">Bawaan</div><div class="chip" data-v="pagi">Pagi</div><div class="chip" data-v="siang">Siang</div><div class="chip" data-v="sore">Sore</div><div class="chip" data-v="malam">Malam</div><div class="chip" data-v="acak">Acak</div></div></div>
   <div><div class="lbl">Cuaca</div><div class="chips" data-key="weather"><div class="chip" data-v="cerah">Cerah</div><div class="chip" data-v="panas">Panas</div><div class="chip" data-v="hujan">Hujan</div><div class="chip" data-v="badai">Badai</div><div class="chip" data-v="dinamis">Dinamis</div><div class="chip" data-v="acak">Acak</div></div></div>
   <div><div class="lbl">Suara</div><div class="chips" data-key="sound" data-bool="1"><div class="chip" data-v="1">Nyala</div><div class="chip" data-v="0">Mati</div></div></div>
-  <div><div class="lbl">Getaran kamera</div><div class="chips" data-key="shake" data-num="1"><div class="chip" data-v="0">Mati</div><div class="chip" data-v="1">Halus</div><div class="chip" data-v="2">Kuat</div></div></div>
+  
   <div><div class="lbl">Keluar lintasan membatalkan lap</div><div class="chips" data-key="lapInvalid" data-bool="1"><div class="chip" data-v="0">Mati</div><div class="chip" data-v="1">Nyala</div></div></div>
   <div><div class="lbl">Aturan balapan (pit, safety car, steward)</div><div class="chips" data-key="rules" data-bool="1"><div class="chip" data-v="1">Nyala</div><div class="chip" data-v="0">Mati</div></div></div>
   <div><div class="lbl">Kualitas grafis otomatis (mengikuti FPS)</div><div class="chips" data-key="autoGfx" data-bool="1"><div class="chip" data-v="1">Nyala</div><div class="chip" data-v="0">Mati</div></div></div>
@@ -83,7 +83,7 @@
   <div><div class="lbl">Letupan knalpot dan bunyi gigi</div><div class="chips" data-key="engFx" data-bool="1"><div class="chip" data-v="0">Mati</div><div class="chip" data-v="1">Nyala</div></div></div>
   <div><div class="lbl">Layar penuh otomatis</div><div class="chips" data-key="autoFs" data-bool="1"><div class="chip" data-v="0">Mati</div><div class="chip" data-v="1">Nyala</div></div></div>
   <div><div class="lbl">Kaca spion (lebih berat)</div><div class="chips" data-key="mirror" data-bool="1"><div class="chip" data-v="0">Mati</div><div class="chip" data-v="1">Nyala</div></div></div>
-  <div class="row"><div class="lbl">Sudut pandang</div><input type="range" id="fovR" min="55" max="105" step="1"><div class="val" id="fovV"></div></div>
+  <div id="fxBox"><div class="lbl">Efek balapan</div><div class="chips"><div class="chip" id="fxOff">Matikan semua</div><div class="chip" id="fxOn">Nyalakan semua</div></div><div><div class="lbl">Motion blur</div><div class="chips" data-key="mblur" data-bool="1"><div class="chip" data-v="0">Mati</div><div class="chip" data-v="1">Nyala</div></div></div><div><div class="lbl">Guncangan kamera</div><div class="chips" data-key="shake" data-num="1"><div class="chip" data-v="0">Mati</div><div class="chip" data-v="1">Halus</div><div class="chip" data-v="2">Kuat</div></div></div><div><div class="lbl">Efek kecepatan (kamera melebar)</div><div class="chips" data-key="speedFx" data-bool="1"><div class="chip" data-v="0">Mati</div><div class="chip" data-v="1">Nyala</div></div></div><div><div class="lbl">Tetesan hujan di lensa</div><div class="chips" data-key="lensFx" data-bool="1"><div class="chip" data-v="0">Mati</div><div class="chip" data-v="1">Nyala</div></div></div><div><div class="lbl">Bloom dan filter sinematik</div><div class="chips" data-key="postFx" data-bool="1"><div class="chip" data-v="0">Mati</div><div class="chip" data-v="1">Nyala</div></div></div><div><div class="lbl">Asap ban</div><div class="chips" data-key="smokeFx" data-bool="1"><div class="chip" data-v="0">Mati</div><div class="chip" data-v="1">Nyala</div></div></div></div><div class="row"><div class="lbl">Sudut pandang</div><input type="range" id="fovR" min="55" max="105" step="1"><div class="val" id="fovV"></div></div>
   <div class="lbl">Volume suara</div><div class="row"><div class="lbl">Utama</div><input type="range" data-vol="master" min="0" max="1" step=".05"></div><div class="row"><div class="lbl">Musik</div><input type="range" data-vol="music" min="0" max="1" step=".05"></div><div class="row"><div class="lbl">Mesin sendiri</div><input type="range" data-vol="eng" min="0" max="1" step=".05"></div><div class="row"><div class="lbl">Mesin lawan</div><input type="range" data-vol="opp" min="0" max="1" step=".05"></div><div class="row"><div class="lbl">Radio tim</div><input type="range" data-vol="radio" min="0" max="1" step=".05"></div><div class="row"><div class="lbl">Kerumunan &amp; pit</div><input type="range" data-vol="amb" min="0" max="1" step=".05"></div><div class="row"><div class="lbl">Efek balap</div><input type="range" data-vol="fx" min="0" max="1" step=".05"></div><div class="row"><div class="lbl">Suara menu</div><input type="range" data-vol="ui" min="0" max="1" step=".05"></div>
   </div><div class="btn" data-go="back">Kembali</div></div></div>
  <div class="scr" id="s-how"><div class="card"><h2>Cara main</h2><div class="scroll"><ul class="how">
@@ -108,4 +108,4 @@
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
 <script>/* v10: buang service worker / cache lama yang bisa menyajikan versi usang */ try { navigator.serviceWorker && navigator.serviceWorker.getRegistrations().then(r => r.forEach(x => x.unregister())); window.caches && caches.keys().then(k => k.forEach(n => { if (!/^apexgp-glb-/.test(n)) caches.delete(n); })); /* v128: JANGAN hapus cache model (apexgp-glb-*) -> dulu SEMUA model diunduh ulang tiap buka game */ } catch (e) { }</script>
 <div class="scr clear" id="s-livery"></div>
-<script type="module" src="src/main.js?v=156"></script></body></html>
+<script type="module" src="src/main.js?v=158"></script></body></html>
