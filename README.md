@@ -1,3 +1,13 @@
+# APEX GP — +165 pembalap baru (`?v=200`)
+
+- 162 file GLB asli (lossless .glb.gz, folder `drv2/` di dataset Hugging Face), 165 pembalap (file DJ berisi 4 tokoh).
+- Dirakit di game: `src/drivers2*.js` (8 pose menu/podium, driver kokpit berlengan IK). Ada kotak cari di layar pembalap.
+- Lawan AI hanya memakai model ringan (bawaan + 69 baru). Semua bisa dipilih pemain.
+- Upload model: `sh upload-driver.sh` (part zip di folder Download).
+- Diuji di Node dan renderer sendiri; belum di browser/HP sungguhan.
+
+---
+
 # APEX GP v45 — suara mesin dihaluskan + 15 bank berlabel (V10 / V8 / V6 hybrid) (`?v=101`)
 
 Fokus update ini **hanya suara mesin** (patah-patah / "sendat-sendat"). Mobil, model, fisika tidak diubah.

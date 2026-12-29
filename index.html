@@ -51,6 +51,7 @@
   <div class="btn gnav" id="dPrev">‹</div><div class="btn gnav" id="dNext">›</div>
   <div class="gbot"><div class="ghint">Geser untuk memutar · cubit untuk zoom · pose berganti otomatis</div>
    <div class="grow1"><div class="btn sm2 gcb" id="dPose">Ganti pose<span id="dPoseT"></span></div></div>
+   <div class="grow1"><input id="dFind" type="search" placeholder="Cari pembalap / game…" autocomplete="off" style="width:min(320px,90%);padding:8px 12px;border-radius:10px;border:1px solid #ffffff44;background:#0008;color:#fff;font:inherit;user-select:text;-webkit-user-select:text;touch-action:manipulation"></div>
    <div class="grow2"><div class="hs" id="dList"></div><div class="btn pri" id="dPick">Pilih pembalap</div></div></div>
  </div></div>
  <div class="scr" id="s-track"><div class="card"><h2>Pilih sirkuit</h2><div class="tprev"><canvas id="tPrev" width="560" height="260"></canvas><div class="tinfo"><b id="tName"></b><span id="tSub"></span><span id="tTag"></span><span class="rec" id="tRec"></span></div></div><div class="ts" id="tList"></div><div class="foot"><div class="btn" data-go="main">Kembali</div><div class="btn pri" id="tGo">Lanjut</div></div></div></div>
@@ -108,4 +109,4 @@
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
 <script>/* v10: buang service worker / cache lama yang bisa menyajikan versi usang */ try { navigator.serviceWorker && navigator.serviceWorker.getRegistrations().then(r => r.forEach(x => x.unregister())); window.caches && caches.keys().then(k => k.forEach(n => { if (!/^apexgp-glb-/.test(n)) caches.delete(n); })); /* v128: JANGAN hapus cache model (apexgp-glb-*) -> dulu SEMUA model diunduh ulang tiap buka game */ } catch (e) { }</script>
 <div class="scr clear" id="s-livery"></div>
-<script type="module" src="src/main.js?v=159"></script></body></html>
+<script type="module" src="src/main.js?v=200"></script></body></html>
