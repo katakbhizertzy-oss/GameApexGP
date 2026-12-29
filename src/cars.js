@@ -1,7 +1,7 @@
 // Car models: normalised GLBs (x left, y up, z forward, origin = centre of gravity above ground, wheels as W_FL/W_FR/W_RL/W_RR nodes),
 // detailed visuals with spinning/steering wheels + suspension travel, and low-poly proxies for distant rivals.
 import { D2, D2_BY } from './drivers2-data.js?v=1';
-import { loadCockpit } from './drivers2.js?v=1';
+import { loadCockpit } from './drivers2.js?v=3';
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
@@ -220,7 +220,7 @@ function makeRig(d, wheel, big, ud = {}) { const L1b = ud.L1 || 0.28, L2b = ud.L
         if (gw > 0.01 && a.sgn === gsd) { const n = gnm, sg = a.sgn; if (n === 'wave') _sh.set(sg * 0.22 + Math.sin(gt * 9) * 0.07, 0.7, 0.08); else if (n === 'fist') _sh.set(sg * 0.2, 0.58 + Math.sin(gt * 14) * 0.05, 0.25); else if (n === 'thumb') _sh.set(sg * 0.18, 0.38, 0.5); else if (n === 'point') _sh.set(sg * 0.5, 0.32, 0.55); else if (n === 'visor') _sh.set(sg * 0.04 + Math.sin(gt * 7) * 0.05, 0.45, 0.2); else if (n === 'tap') _sh.set(sg * 0.1, 0.5 + Math.abs(Math.sin(gt * 6)) * 0.04, 0.14); else if (n === 'raise') _sh.set(sg * 0.12, 0.74, 0.04); else _sh.copy(_hl).sub(a.S); if (n !== 'neck') { _sh.add(a.S); _hl.lerp(_sh, gw); } }
         if (!a.init || dt === 0) { a.Hs.copy(_hl); a.init = true; } else a.Hs.lerp(_hl, kh); a.tw = tw * (1 - mo); a.H.copy(a.Hs); ikArm(a, a.H); } }
     if (headG) { const k = Math.min(1, dt * 8); hy += (_cl(c.delta * 1.2 + (c.r || 0) * 0.35 + gl, 0.95) * (1 - mo) + mo * Math.sin(tt * 2) * 0.5 + idl * Math.sin(tt * 0.45) * 0.22 - hy) * k; hr += (-lr * 0.7 - hr) * Math.min(1, dt * 5);
-      headG.rotation.set(-lp * 0.5 + _cl(-ax * 0.001, 0.05) - mo * 0.15 - fl * 0.3 + Math.sin(tt * 37) * 0.004 * sp + idl * Math.sin(tt * 0.31) * 0.05, hy + gHy, hr + shake * 0.003 + gHr); } }; }
+      headG.rotation.set(-lp * 0.5 + _cl(-ax * 0.001, 0.05) - mo * 0.15 - fl * 0.3 + Math.sin(tt * 37) * 0.004 * sp + idl * Math.sin(tt * 0.31) * 0.05, hy + gHy, hr + shake * 0.003 + gHr); if (ud.hk) { headG.rotation.x *= ud.hk; headG.rotation.y *= ud.hk; headG.rotation.z *= ud.hk; } } }; }
 // ---- v28: jari memegang setir untuk SEMUA karakter. Tangan driver adalah mesh kaku (jari terbuka), jadi cincin jari berwarna sarung tangan driver ditempel ke grip setir
 // (ikut berputar bersama setir): 4 jari + ibu jari melingkari grip. Warna diambil dari bagian ujung lengan bawah (mesh yang paling jauh dari siku).
 const _fgCache = new Map(); let _fgGeo = null, _fgLo = null;
