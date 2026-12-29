@@ -9,6 +9,8 @@ const BASE = String(window.APEX_ASSET_BASE || '').trim().replace(/\/*$/, '/'), R
 const remap = u => REMOTE && /^(\.\/)?models\//.test(u) ? BASE + u.replace(/^(\.\/)?models\//, '') : u;
 const CACHE_VER = 3, CACHE_NAME = 'apexgp-glb-v' + CACHE_VER;
 const orig = GLTFLoader.prototype.load;
+// Ambil isi .glb (dari .glb.gz + cache permanen) sebagai ArrayBuffer mentah, untuk driver yang dirakit di game (drivers2.js).
+export const fetchGlb = url => { const p = url.split(/[?#]/)[0], r = remap(p), far = r !== p; return getGz((far ? r : p) + '.gz', far ? 'omit' : 'same-origin').then(inflate); };
 let cachePromise = null;
 const openCache = () => cachePromise || (cachePromise = (typeof caches !== 'undefined' ? caches.open(CACHE_NAME) : Promise.reject(new Error('no cache'))).catch(() => null));
 try { if (typeof caches !== 'undefined') caches.keys().then(ks => ks.forEach(k => { if (k.startsWith('apexgp-glb-v') && k !== CACHE_NAME) caches.delete(k); })).catch(() => { }); } catch (e) { }

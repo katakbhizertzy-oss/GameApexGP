@@ -2,6 +2,8 @@
 // Pose berganti dgn menggeser bobot morph (halus); ada napas kecil dan ganti pose otomatis. Bila GLB gagal dimuat, layar tetap berfungsi tanpa model.
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { D2 } from './drivers2-data.js?v=1';
+import { loadChar } from './drivers2.js?v=1';
 export const CHAR_INFO = {
   senna: { name: 'Ayrton Senna', sub: 'Legenda F1 · 3× juara dunia', c: '#ffd34d', file: 'models/char/senna.glb?v=79' },
   furina: { name: 'Furina', sub: 'Genshin Impact · Hydro Archon', c: '#5aa0ff', file: 'models/char/furina.glb?v=79' },
@@ -100,10 +102,16 @@ export const CHAR_INFO = {
   kira: { name: 'Yoshikage Kira', sub: 'JoJo\'s Bizarre Adventure', c: '#b39ddb', file: 'models/char/kira.glb?v=103' },
   fufu: { name: 'Fufu', sub: 'Zenless Zone Zero', c: '#f4c430', file: 'models/char/fufu.glb?v=103' },
 };
+for (const d of D2) CHAR_INFO[d.id] = { name: d.name, sub: d.sub, c: d.c, d2: true };
 export function createChars(scene, getPos) {
   const loader = new GLTFLoader(), cache = new Map(), grp = new THREE.Group(); grp.visible = false; scene.add(grp);
   let cur = null, poseN = 0, tp = 0, w = [], wv = [], t = 0, auto = 0, shown = null, popT = 1, names = [];
+  const old = [];   // driver tambahan: hanya 4 terakhir disimpan
+  function free(k) { const p = cache.get(k); cache.delete(k); if (p) p.then(r => r && r.m !== cur && r.m.traverse(o => { if (o.isMesh) { o.geometry.dispose(); Object.values(o.material).forEach(t => t && t.isTexture && t.dispose()); } })); }
   function load(id) {
+    if (CHAR_INFO[id].d2) { const i = old.indexOf(id); if (i >= 0) old.splice(i, 1); old.push(id); while (old.length > 4) free(old.shift());
+      if (!cache.has(id)) cache.set(id, loadChar(id).catch(e => { console.warn('karakter ' + id + ' gagal dimuat:', e); cache.delete(id); return null; }));
+      return cache.get(id); }
     if (!cache.has(id)) cache.set(id, new Promise(res => { try { loader.load(CHAR_INFO[id].file, g => { const m = g.scene; m.traverse(o => { if (o.isMesh) { o.frustumCulled = false; o.castShadow = true; o.receiveShadow = false; } }); res({ m, poses: (g.asset && g.asset.extras && g.asset.extras.poses) || [] }); }, undefined, e => { console.warn('karakter ' + id + ' gagal dimuat:', e); res(null); }); } catch (e) { res(null); } }));
     return cache.get(id); }
   const meshes = () => { const a = []; if (cur) cur.traverse(o => { if (o.isMesh && o.morphTargetInfluences) a.push(o); }); return a; };

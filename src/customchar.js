@@ -3,8 +3,8 @@
 // (2) driver kokpit: badan atas + kepala dari model (kaki/lengan dipotong), lengan sederhana digerakkan IK setir oleh kode driver yang sudah ada.
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
-import { detectYaw, neckFrac, rotYInPlace, percentile, partition, findJoints, findJointsStructural, measureJoints, computeSkin, RigCore, POSES, skinApply, buildRoleOf, skinFromOriginal, armsLift } from './customchar-core.js?v=112';
-export { parseName } from './customchar-core.js?v=112';
+import { detectYaw, neckFrac, rotYInPlace, percentile, partition, findJoints, findJointsStructural, measureJoints, computeSkin, RigCore, POSES, skinApply, buildRoleOf, skinFromOriginal, armsLift } from './customchar-core.js?v=200';
+export { parseName } from './customchar-core.js?v=200';
 export const MAX_BYTES = 80 * 1024 * 1024, MAX_TRIS = 400000;
 
 // ---------- penyimpanan (IndexedDB): 'meta' kecil dibaca saat start, 'blob' besar hanya saat dipakai ----------
@@ -20,16 +20,23 @@ let _ld = null;
 async function getLoader() { if (_ld) return _ld; const l = new GLTFLoader();
   try { const { DRACOLoader } = await import('three/addons/loaders/DRACOLoader.js'); const d = new DRACOLoader(); d.setDecoderPath('https://www.gstatic.com/draco/versioned/decoders/1.5.6/'); l.setDRACOLoader(d); } catch (e) { }
   try { const { MeshoptDecoder } = await import('three/addons/libs/meshopt_decoder.module.js'); l.setMeshoptDecoder(MeshoptDecoder); } catch (e) { }
-  return (_ld = l); }
-const parse = async buf => { const l = await getLoader(); return new Promise((res, rej) => l.parse(buf.slice(0), '', g => res(g.scene), e => rej(new Error('GLB tidak bisa dibaca' + (e && e.message ? ': ' + e.message : ''))))); };
-function bake(root) {   // semua mesh -> koordinat dunia pose bind, statis; mesh multi-material dipecah per grup
-  root.updateMatrixWorld(true); const parts = [], v = new THREE.Vector3(), nv = new THREE.Vector3(), nm = new THREE.Matrix3(), bonesAll = []; root.traverse(o => { if (o.isBone) bonesAll.push(o); });
+  l.register(specGloss); return (_ld = l); }
+// three r160 tidak lagi mengenal KHR_materials_pbrSpecularGlossiness: tanpa ini tekstur model lama hilang (putih). File model TIDAK diubah.
+const SG = 'KHR_materials_pbrSpecularGlossiness';
+const specGloss = parser => ({ name: SG,
+  getMaterialType(i) { const m = parser.json.materials[i]; return m.extensions && m.extensions[SG] ? THREE.MeshStandardMaterial : null; },
+  extendMaterialParams(i, params) { const m = parser.json.materials[i], e = m.extensions && m.extensions[SG]; if (!e) return Promise.resolve();
+    const f = e.diffuseFactor || [1, 1, 1, 1]; params.color = new THREE.Color().setRGB(f[0], f[1], f[2], THREE.LinearSRGBColorSpace); params.opacity = f[3]; params.metalness = 0; params.roughness = Math.max(0.35, 1 - (e.glossinessFactor === undefined ? 1 : e.glossinessFactor));
+    return e.diffuseTexture ? parser.assignTexture(params, 'map', e.diffuseTexture, THREE.SRGBColorSpace) : Promise.resolve(); } });
+export const parse = async buf => { const l = await getLoader(); return new Promise((res, rej) => l.parse(buf.slice(0), '', g => res(g.scene), e => rej(new Error('GLB tidak bisa dibaca' + (e && e.message ? ': ' + e.message : ''))))); };
+export function bake(root) {   // semua mesh -> koordinat dunia pose bind, statis; mesh multi-material dipecah per grup
+  root.updateMatrixWorld(true); const parts = [], v = new THREE.Vector3(), nv = new THREE.Vector3(), nm = new THREE.Matrix3(), tmp = new THREE.Vector3(), bonesAll = []; root.traverse(o => { if (o.isBone) bonesAll.push(o); });
   root.traverse(o => {
     if (!o.isMesh || !o.geometry || !o.geometry.attributes.position || o.visible === false) return;
     const g = o.geometry, pos = g.attributes.position, nor = g.attributes.normal, uv = g.attributes.uv, n = pos.count, sk = o.isSkinnedMesh && o.skeleton && g.attributes.skinIndex && o.applyBoneTransform;
     const P = new Float32Array(n * 3), N = new Float32Array(n * 3), U = new Float32Array(n * 2); nm.getNormalMatrix(o.matrixWorld);
     for (let i = 0; i < n; i++) { v.fromBufferAttribute(pos, i); if (sk) o.applyBoneTransform(i, v); v.applyMatrix4(o.matrixWorld); P[3 * i] = v.x; P[3 * i + 1] = v.y; P[3 * i + 2] = v.z;
-      if (nor) { nv.fromBufferAttribute(nor, i).applyMatrix3(nm).normalize(); N[3 * i] = nv.x; N[3 * i + 1] = nv.y; N[3 * i + 2] = nv.z; } else N[3 * i + 1] = 1;
+      if (nor) { nv.fromBufferAttribute(nor, i); if (sk) { const a = nv.clone().add(tmp.fromBufferAttribute(pos, i)); o.applyBoneTransform(i, a); o.applyBoneTransform(i, tmp.fromBufferAttribute(pos, i)); nv.copy(a.sub(tmp)); } nv.applyMatrix3(nm).normalize(); N[3 * i] = nv.x; N[3 * i + 1] = nv.y; N[3 * i + 2] = nv.z; } else N[3 * i + 1] = 1;
       if (uv) { U[2 * i] = uv.getX(i); U[2 * i + 1] = uv.getY(i); } }
     let sk0 = null;   // bobot kulit ASLI model (indeks tulang global) atau mesh kaku yang menempel ke tulang
     try { if (o.isSkinnedMesh && o.skeleton && g.attributes.skinIndex && g.attributes.skinWeight) { const map = o.skeleton.bones.map(b => bonesAll.indexOf(b)), si = g.attributes.skinIndex, sw = g.attributes.skinWeight, I4 = new Int16Array(n * 4), W4 = new Float32Array(n * 4);

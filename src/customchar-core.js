@@ -59,8 +59,9 @@ export function parseName(s) {
 // Mencari sendi lewat HIERARKI (tangan->lengan bawah->lengan atas, kaki->betis->paha, pinggul = leluhur bersama kedua paha), bukan nama lengan/kaki,
 // jadi tahan terhadap penamaan beda (Mixamo, UE, Biped, MMD, Rigify, ...). Sisi kiri/kanan ditentukan dari posisi x, bukan nama. Gagal -> null.
 const BADB = /twist|roll|helper|corrective|share|assist|ctrl|control|\bik\b|_ik|ik_|pole|nub|_end|\bend\b|tip|finger|thumb|index|middle|ring|pinky|little|hair|skirt|cloth|cape|tail|ribbon|(^|[^a-z])ear([^a-z]|$)|eye|brow|jaw|tongue|breast|bust|weapon|prop|sword|physics|spring|dummy|extra|xtra|ponytail|bag/;
-export function findJoints(bones) {
-  const n = bones.length, low = bones.map(b => String(b.name || '').toLowerCase()), okb = i => !BADB.test(low[i]), P = bones.map(b => b.pos);
+const BADX = /fix|socket|(^|_)fx(_|$)|armor|offset|(^|_)wp(_|$)|_end_|holder|attach/;   // tulang bantu (mis. Marvel Rivals)
+export function findJoints(bones, strict = false) {
+  const n = bones.length, low = bones.map(b => String(b.name || '').toLowerCase()), okb = i => !BADB.test(low[i]) && !(strict && BADX.test(low[i])), P = bones.map(b => b.pos);
   const up = i => { let p = bones[i].parent; while (p >= 0 && !okb(p)) p = bones[p].parent; return p; };
   const idxs = rx => { const r = []; for (let i = 0; i < n; i++) if (rx.test(low[i]) && okb(i)) r.push(i); return r; };
   const extremes = c => { if (c.length < 2) return null; let a = c[0], b = c[0]; for (const i of c) { if (P[i][0] > P[a][0]) a = i; if (P[i][0] < P[b][0]) b = i; } return Math.abs(P[a][0] - P[b][0]) > 0.05 ? { L: a, R: b } : null; };
@@ -142,7 +143,9 @@ export const POSES = [
   { name: 'Melambai', f: t => ({ hips: { ry: 0.1 }, head: { rz: 0.08, ry: -0.1 }, arm: { L: { u: [0.3, -1, 0.1], f: [0.2, -0.8, 0.4] }, R: { u: [-0.95, 0.45, 0], f: [-0.35 + Math.sin(t * 7) * 0.6, 1, 0.05] } }, leg: legs(0.09), fist: { L: 0.3, R: 0 }, cl: { R: [0.25, 0] } }) },
   { name: 'Juara!', f: t => ({ spine: { rx: -0.12 }, head: { rx: -0.18 }, arm: { L: { u: [0.55, 1, 0], f: [0.35 + Math.sin(t * 5) * 0.06, 1, 0] }, R: { u: [-0.55, 1, 0], f: [-0.35 - Math.sin(t * 5) * 0.06, 1, 0] } }, leg: legs(0.15), fist: { L: 1, R: 1 }, cl: { L: [0.35, 0], R: [0.35, 0] }, py: Math.max(0, Math.sin(t * 5)) * 0.05 }) },
   { name: 'Hormat', f: t => ({ hips: { ry: -0.1 }, head: { rz: -0.06 }, arm: { L: { u: [0.3, -1, 0.05], f: [0.2, -0.9, 0.2] }, R: { u: [-0.8, 0.35, 0.3], f: [0.55, 0.55, 0.45] } }, leg: legs(0.06), fist: { L: 0.2, R: 0 }, cl: { R: [0.15, 0.1] } }) },
-  { name: 'Berkacak', f: t => ({ hips: { ry: 0.14 }, head: { ry: -0.14, rx: -0.05 }, arm: { L: { u: [0.6, -0.75, -0.25], f: [-0.6, -0.65, 0.25] }, R: { u: [-0.6, -0.75, -0.25], f: [0.6, -0.65, 0.25] } }, leg: legs(0.17), fist: { L: 0.7, R: 0.7 } }) }];
+  { name: 'Berkacak', f: t => ({ hips: { ry: 0.14 }, head: { ry: -0.14, rx: -0.05 }, arm: { L: { u: [0.6, -0.75, -0.25], f: [-0.6, -0.65, 0.25] }, R: { u: [-0.6, -0.75, -0.25], f: [0.6, -0.65, 0.25] } }, leg: legs(0.17), fist: { L: 0.7, R: 0.7 } }) },
+  { name: 'Tunjuk', f: t => ({ hips: { ry: 0.08 }, head: { ry: -0.05 }, arm: { L: { u: [0.3, -1, 0.05], f: [0.2, -0.9, 0.2] }, R: { u: [-0.35, -0.05, 1], f: [-0.1, 0.05, 1] } }, leg: legs(0.11), fist: { L: 0.5, R: 0.6 } }) },
+  { name: 'Silang', f: t => ({ hips: { ry: -0.14 }, head: { ry: 0.14, rx: -0.06 }, arm: { L: { u: [0.3, -0.9, 0.3], f: [-1, 0.2, 0.55] }, R: { u: [-0.3, -0.9, 0.3], f: [1, 0.08, 0.7] } }, leg: legs(0.12), fist: { L: 0.6, R: 0.6 } }) }];
 export class RigCore {
   constructor(J, H) {
     this.H = H; const n = RIG_BONES.length, lerp = (a, b, t) => a.map((v, i) => v + (b[i] - v) * t), s1 = lerp(J.hips, J.neck, 0.33), s2 = lerp(J.hips, J.neck, 0.66), B = {};

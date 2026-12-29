@@ -5,8 +5,9 @@
 // Logika gerak ada di podiumanim.js (klip, crossfade, pegas teredam, irama 118 BPM). Gagal memuat model = podium tetap jalan tanpa karakter.
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
-import { CHAR_INFO } from './charselect.js?v=113';
+import { CHAR_INFO } from './charselect.js?v=200';
 import { createAnimator, START, EVENTS, eventAt, locoParams, loco } from './podiumanim.js?v=3';
+import { loadChar } from './drivers2.js?v=1';
 import { createDirector } from './podiumcam.js?v=2';
 
 const loader = new GLTFLoader(), cache = new Map();
@@ -14,6 +15,7 @@ function load(id) {
   if (!cache.has(id)) cache.set(id, new Promise(res => {
     try {
       const info = CHAR_INFO[id]; if (!info) return res(null);
+      if (info.d2) return loadChar(id).then(r => { const b = new THREE.Box3().setFromObject(r.m); res({ scene: r.m, minY: b.min.y, H: Math.max(0.5, b.max.y - b.min.y) }); }).catch(e => { console.warn('podium: karakter ' + id + ' gagal dimuat', e); cache.delete(id); res(null); });
       loader.load(info.file, g => {
         g.scene.traverse(o => { if (o.isMesh) { o.frustumCulled = false; o.castShadow = true; o.receiveShadow = false; } });
         const b = new THREE.Box3().setFromObject(g.scene); res({ scene: g.scene, minY: b.min.y, H: Math.max(0.5, b.max.y - b.min.y) });

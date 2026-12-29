@@ -107,7 +107,7 @@ const CSS = `
 `;
 
 export function initMultiplayer(ctx) {
-  const { $, cfg, CARS, DRIVER_IDS, CHAR_INFO = {}, DRIVERS, tracks } = ctx;
+  const { $, cfg, CARS, DRIVER_IDS, AI_DRIVER_IDS = DRIVER_IDS, CHAR_INFO = {}, DRIVERS, tracks } = ctx;
   const toast = (t, s) => ctx.toast(t, s);
   const carName = id => { const c = CARS.find(x => x.id === id); return c ? c.name : id; };
   const drvName = id => (CHAR_INFO[id] && CHAR_INFO[id].name) || id;
@@ -289,7 +289,7 @@ export function initMultiplayer(ctx) {
     // Prioritas: model yang memang sudah dipilih pemain (sudah dimuat), sisanya acak.
     const MAXB_CAR = 3, MAXB_DRV = 3, hCars = shuffle([...new Set(humans.map(h => h.car))]), hDrvs = shuffle([...new Set(humans.map(h => h.drv))]);
     const carPool = [...hCars.slice(0, MAXB_CAR), ...shuffle(CARS.map(c => c.id).filter(id => !hCars.includes(id)))].slice(0, MAXB_CAR);
-    const drvPool = [...hDrvs.slice(0, MAXB_DRV), ...shuffle(DRIVER_IDS.filter(d => !hDrvs.includes(d)))].slice(0, MAXB_DRV), profs = shuffle(DRIVERS.map((_, i) => i));
+    const drvPool = [...hDrvs.slice(0, MAXB_DRV), ...shuffle(AI_DRIVER_IDS.filter(d => !hDrvs.includes(d)))].slice(0, MAXB_DRV), profs = shuffle(DRIVERS.map((_, i) => i));
     for (let i = 0; i < nb; i++) bots.push({ bot: true, owner: 0, name: DRIVERS[profs[i % profs.length]].name, car: carPool[i % carPool.length] || CARS[0].id, drv: drvPool[(i + (i / carPool.length | 0)) % drvPool.length] || DRIVER_IDS[0], prof: profs[i % profs.length] });
     const all = shuffle([...humans.map(h => ({ bot: false, owner: h.i, name: h.name, car: h.car, drv: h.drv, prof: (h.i * 3 + 1) % DRIVERS.length })), ...bots]);
     return all.map((f, slot) => ({ slot, owner: f.owner, bot: f.bot, name: f.name, carId: f.car, drvId: f.drv, prof: f.prof }));
