@@ -46,7 +46,8 @@ export function bake(root) {   // semua mesh -> koordinat dunia pose bind, stati
     const groups = (Array.isArray(o.material) && g.groups.length) ? g.groups : [{ start: 0, count: total, materialIndex: 0 }];
     for (const gr of groups) { const mat = mats[gr.materialIndex] || mats[0]; if (!mat || mat.visible === false) continue; const s = gr.start, c = Math.min(gr.count, total - s), nt = Math.floor(c / 3); if (nt <= 0) continue;
       const I = new Uint32Array(nt * 3); for (let t = 0; t < nt; t++) { const a = ia ? ia[s + 3 * t] : s + 3 * t, b = ia ? ia[s + 3 * t + 1] : s + 3 * t + 1, d = ia ? ia[s + 3 * t + 2] : s + 3 * t + 2; I[3 * t] = a; I[3 * t + 1] = flip ? d : b; I[3 * t + 2] = flip ? b : d; }
-      parts.push({ name: o.name || 'mesh', P, N, U, I, mat, sk0 }); }
+      const extra = {}; for (const k of ['uv1', 'uv2', 'uv3', 'color']) if (g.attributes[k]) extra[k] = g.attributes[k];   // set UV tambahan / warna titik yang dipakai bahan (urutan titik tidak berubah)
+      parts.push({ name: o.name || 'mesh', P, N, U, I, mat, sk0, extra, hadTan: !!g.attributes.tangent }); }
   });
   const bones = []; root.traverse(o => { if (o.isBone) bones.push(o); });
   return { parts, bones: bones.map(b => { const p = new THREE.Vector3(); b.getWorldPosition(p); let pi = bones.indexOf(b.parent); return { name: b.name || '', parent: pi, pos: [p.x, p.y, p.z] }; }) }; }

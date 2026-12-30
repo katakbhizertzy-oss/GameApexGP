@@ -3,7 +3,7 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { D2 } from './drivers2-data.js?v=1';
-import { loadChar } from './drivers2.js?v=4';
+import { loadChar } from './drivers2.js?v=5';
 export const CHAR_INFO = {
   senna: { name: 'Ayrton Senna', sub: 'Legenda F1 · 3× juara dunia', c: '#ffd34d', file: 'models/char/senna.glb?v=79' },
   furina: { name: 'Furina', sub: 'Genshin Impact · Hydro Archon', c: '#5aa0ff', file: 'models/char/furina.glb?v=79' },

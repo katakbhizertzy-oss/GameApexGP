@@ -158,7 +158,7 @@ export function makeRig(parts, bones0, opt = {}) {
   const names = ['hips', 'spine', 'chest', 'neck', 'head', 'clav_l', 'upperarm_l', 'lowerarm_l', 'hand_l', 'finger_l', 'clav_r', 'upperarm_r', 'lowerarm_r', 'hand_r', 'finger_r', 'thigh_l', 'calf_l', 'foot_l', 'thigh_r', 'calf_r', 'foot_r'];
   const arms = { L: { clav: 5, up: 6, fo: 7, hand: 8 }, R: { clav: 10, up: 11, fo: 12, hand: 13 } }, A = {}; for (const s of ['L', 'R']) A[s] = { S: J.sh[s], E: J.el[s], W: J.wr[s] };
   const cls = Int8Array.from([0, 0, 0, 0, 1, 6, 2, 3, 3, 3, 7, 4, 5, 5, 5, 0, 0, 0, 0, 0, 0]);
-  return { bones: names.map(n => ({ name: n, parent: -1, pos: [0, 0, 0] })), cls, arms, head: 4, J: A, sk, headP: J.head, neckP: J.neck, soft: 0.3, src: 'siluet', F: info.F, yaw: info.yaw };
+  return { bones: names.map(n => ({ name: n, parent: -1, pos: [0, 0, 0] })), cls, arms, head: 4, J: A, sk, headP: J.head, neckP: J.neck, soft: 0.1, src: 'siluet', F: info.F, yaw: info.yaw };
 }
 
 // ---------- pose menu / podium (FK pada tulang asli) ----------
@@ -212,14 +212,14 @@ export function splitDriver(parts, rig, byHeight = false) {
     const out = new Map(), { P, N, U, I } = p, sk = rig.sk[pi], n = P.length / 3, V = new Float32Array(n * 8);
     for (let i = 0; i < n; i++) { for (let q = 0; q < 4; q++) { const b = sk.idx[4 * i + q], w = sk.w[4 * i + q]; if (w) V[8 * i + (b >= 0 ? cls[b] : 0)] += w; }
       V[8 * i] += V[8 * i + 6] + V[8 * i + 7]; V[8 * i + 6] = V[8 * i + 7] = 0; }
-    const emit = (name, t) => { let o = out.get(name); if (!o) out.set(name, o = { map: new Map(), P: [], N: [], U: [], I: [] });
+    const emit = (name, t) => { let o = out.get(name); if (!o) out.set(name, o = { map: new Map(), P: [], N: [], U: [], I: [], S: [] });
       for (let c = 0; c < 3; c++) { const v = I[t + c]; let j = o.map.get(v);
         if (j === undefined) { j = o.P.length / 3; o.map.set(v, j); let x = P[3 * v], y = P[3 * v + 1], z = P[3 * v + 2], nx = N[3 * v], ny = N[3 * v + 1], nz = N[3 * v + 2];
           const a = arms[name];
           if (a) { const q = mv(a.R, [x - a.o[0], y - a.o[1], z - a.o[2]]), m = mv(a.R, [nx, ny, nz]); x = q[0] * k; y = q[1] * k; z = q[2] * k; [nx, ny, nz] = m; }
           else if (name === 'head') { x = (x - neckP[0]) * k * hs; y = (y - neckP[1]) * k * hs; z = (z - neckP[2]) * k * hs; }
           else { x = (x - origin[0]) * k; y = (y - origin[1]) * k; z = (z - origin[2]) * k; }
-          o.P.push(x, y, z); o.N.push(nx, ny, nz); o.U.push(U[2 * v], U[2 * v + 1]); }
+          o.P.push(x, y, z); o.N.push(nx, ny, nz); o.U.push(U[2 * v], U[2 * v + 1]); o.S.push(v); }
         o.I.push(j); } };
     for (let t = 0; t < I.length; t += 3) {
       const a = [0, 0, 0, 0, 0, 0, 0, 0]; let cy = 0; for (let c = 0; c < 3; c++) { const v = I[t + c]; cy += P[3 * v + 1] / 3; for (let q = 0; q < 6; q++) a[q] += V[8 * v + q]; }
@@ -227,7 +227,7 @@ export function splitDriver(parts, rig, byHeight = false) {
       let name = NAME[b] || 'torso'; if (byHeight && name === 'torso' && cy > neckY) name = 'head'; if (name === 'torso' && cy < cutY) continue; emit(name, t);
       for (let q = 0; q < 6; q++) if (q !== b && a[q] > 0.6) { const other = NAME[q] || 'torso'; if (ADJ[name].includes(other) && !(other === 'torso' && cy < cutY)) emit(other, t); }   // tumpang tindih di sambungan: tidak ada celah saat bergerak
     }
-    for (const [name, o] of out) pieces.push({ name, part: pi, P: Float32Array.from(o.P), N: Float32Array.from(o.N), U: Float32Array.from(o.U), I: Uint32Array.from(o.I) });
+    for (const [name, o] of out) pieces.push({ name, part: pi, P: Float32Array.from(o.P), N: Float32Array.from(o.N), U: Float32Array.from(o.U), I: Uint32Array.from(o.I), S: o.S });   // S = titik asal di mesh sumber
   });
   if (!byHeight && !pieces.some(p => p.name === 'head' && p.I.length >= 300)) return splitDriver(parts, rig, true);
   const at = q => [(q[0] - origin[0]) * k, (q[1] - origin[1]) * k, (q[2] - origin[2]) * k];
