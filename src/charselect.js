@@ -3,7 +3,7 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { D2 } from './drivers2-data.js?v=1';
-import { loadChar } from './drivers2.js?v=3';
+import { loadChar } from './drivers2.js?v=4';
 export const CHAR_INFO = {
   senna: { name: 'Ayrton Senna', sub: 'Legenda F1 · 3× juara dunia', c: '#ffd34d', file: 'models/char/senna.glb?v=79' },
   furina: { name: 'Furina', sub: 'Genshin Impact · Hydro Archon', c: '#5aa0ff', file: 'models/char/furina.glb?v=79' },
@@ -109,7 +109,7 @@ export function createChars(scene, getPos) {
   const old = [];   // driver tambahan: hanya 4 terakhir disimpan
   function free(k) { const p = cache.get(k); cache.delete(k); if (p) p.then(r => r && r.m !== cur && r.m.traverse(o => { if (o.isMesh) { o.geometry.dispose(); Object.values(o.material).forEach(t => t && t.isTexture && t.dispose()); } })); }
   function load(id) {
-    if (CHAR_INFO[id].d2) { const i = old.indexOf(id); if (i >= 0) old.splice(i, 1); old.push(id); while (old.length > 4) free(old.shift());
+    if (CHAR_INFO[id].d2) { const i = old.indexOf(id); if (i >= 0) old.splice(i, 1); old.push(id); while (old.length > 2) free(old.shift());
       if (!cache.has(id)) cache.set(id, loadChar(id).catch(e => { console.warn('karakter ' + id + ' gagal dimuat:', e); cache.delete(id); return null; }));
       return cache.get(id); }
     if (!cache.has(id)) cache.set(id, new Promise(res => { try { loader.load(CHAR_INFO[id].file, g => { const m = g.scene; m.traverse(o => { if (o.isMesh) { o.frustumCulled = false; o.castShadow = true; o.receiveShadow = false; } }); res({ m, poses: (g.asset && g.asset.extras && g.asset.extras.poses) || [] }); }, undefined, e => { console.warn('karakter ' + id + ' gagal dimuat:', e); res(null); }); } catch (e) { res(null); } }));
@@ -127,6 +127,5 @@ export function createChars(scene, getPos) {
       const sd = Math.min(dt, 0.04); for (let i = 0; i < poseN; i++) { wv[i] += (((tp === i + 1 ? 1 : 0) - w[i]) * 90 - wv[i] * 13) * sd; w[i] = Math.max(0, w[i] + wv[i] * sd); if (w[i] === 0 && wv[i] < 0) wv[i] = 0; } apply(); // v28: spring (sedikit overshoot) bukan linear
       popT = Math.min(1, popT + dt * 2.2); const e = 1 - Math.pow(1 - popT, 3); cur.scale.set(0.9 + 0.1 * e, (0.9 + 0.1 * e) * (1 + 0.006 * Math.sin(t * 1.9)), 0.9 + 0.1 * e); cur.rotation.y = (1 - e) * 1.4 + Math.sin(t * 0.6) * 0.05; cur.rotation.z = Math.sin(t * 0.9) * 0.012; cur.position.y = Math.sin(t * 1.7) * 0.004; const p = getPos(); grp.position.set(p.x, 0, p.z); },
     onPose: null };
-  function apply() { for (const m of meshes()) { const inf = m.morphTargetInfluences; for (let i = 0; i < inf.length; i++) inf[i] = w[i] || 0;
-      const mids = cur.userData.mids; if (mids) for (const k in mids) { const i = +k, x = w[i] || 0, j = mids[k]; if (x < 1) { inf[j] = x < 0.5 ? 2 * x : 2 - 2 * x; inf[i] = x < 0.5 ? 0 : 2 * x - 1; } } } }
+  function apply() { if (cur && cur.userData.blend) { cur.userData.blend(w); return; } for (const m of meshes()) { const inf = m.morphTargetInfluences; for (let i = 0; i < inf.length; i++) inf[i] = w[i] || 0; } }
   return api; }

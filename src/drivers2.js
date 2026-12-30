@@ -14,6 +14,8 @@ function base(id) {
   p = (async () => {
     const root = await parse(await fetchGlb('models/drv2/' + d.f + '.glb')), bk = bake(root);
     root.traverse(o => { if (o.isMesh && o.geometry) o.geometry.dispose(); });
+    // bahan tembus pandang (rambut kartu, kain) tetap menulis kedalaman: tanpa ini rambut tampak botak / baju tampak bercorak pecah. Mata & kaca dibiarkan.
+    for (const q of bk.parts) if (q.mat && q.mat.transparent && !/eye|lash|tear|glass|lens/i.test(q.mat.name || '')) { q.mat.depthWrite = true; q.mat.alphaTest = Math.max(q.mat.alphaTest, 0.05); q.mat.needsUpdate = true; }
     for (const q of bk.parts) q.tag = ((q.mat && q.mat.name) || '') + ' ' + q.name;
     const parts = filterParts(bk.parts, d.o), rig = makeRig(parts, bk.bones, d.o);
     return { parts, rig };
@@ -24,17 +26,32 @@ function base(id) {
 }
 function geometry(P, N, U, I) { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.BufferAttribute(N, 3)); g.setAttribute('uv', new THREE.BufferAttribute(U, 2)); g.setIndex(new THREE.BufferAttribute(I, 1)); return g; }
 
+// TANPA morph target GPU: di sebagian HP data morph model besar terbaca salah (mesh meledak / botak / hilang).
+// Semua pose dicampur di CPU ke atribut posisi biasa; dihitung ulang hanya saat bobot pose berubah.
 export async function loadChar(id) {
-  const { parts, rig } = await base(id), poses = bakePoses(parts, rig), m = new THREE.Group(); m.name = id;
-  const mids = bakePoses(parts, rig, MID, 0.5), midAt = {}; POSE_SET.filter(([l]) => MID.includes(l)).forEach(([l], k) => { midAt[POSE_SET.findIndex(p => p[0] === l) - 1] = POSE_SET.length - 1 + k; }); m.userData.mids = midAt;
-  parts.forEach((p, i) => {
-    const g = geometry(poses[0][i].P, poses[0][i].N, p.U, p.I);
-    const morph = (key) => poses.slice(1).map((ps, k) => { const a = new THREE.BufferAttribute(ps[i][key], 3); a.name = POSE_SET[k + 1][0]; return a; })
-      .concat(mids.map((ps, k) => { const a = new THREE.BufferAttribute(ps[i][key], 3); a.name = 'antara' + k; return a; }));
-    g.morphAttributes.position = morph('P'); g.morphAttributes.normal = morph('N');
-    const mesh = new THREE.Mesh(g, p.mat); mesh.name = p.name; mesh.updateMorphTargets(); mesh.frustumCulled = false; mesh.castShadow = true;
+  const { parts, rig } = await base(id), poses = bakePoses(parts, rig), mids = bakePoses(parts, rig, MID, 0.5), all = poses.concat(mids), m = new THREE.Group(); m.name = id;
+  const midAt = {}; POSE_SET.filter(([l]) => MID.includes(l)).forEach(([l], k) => { midAt[POSE_SET.findIndex(p => p[0] === l) - 1] = POSE_SET.length - 1 + k; });
+  const geos = parts.map((p, i) => {
+    const g = geometry(Float32Array.from(poses[0][i].P), Float32Array.from(poses[0][i].N), p.U, p.I);
+    g.attributes.position.setUsage(THREE.DynamicDrawUsage); g.attributes.normal.setUsage(THREE.DynamicDrawUsage);
     g.boundingBox = new THREE.Box3().setFromBufferAttribute(g.attributes.position);   // tinggi dihitung dari pose dasar, bukan lengan terangkat
-    m.add(mesh); });
+    g.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, H / 2, 0), H * 1.4);
+    const mesh = new THREE.Mesh(g, p.mat); mesh.name = p.name; mesh.frustumCulled = false; mesh.castShadow = true; m.add(mesh); return g; });
+  const inf = new Float32Array(all.length - 1), last = new Float32Array(all.length - 1);
+  // w = bobot tiap pose selain pose dasar (dari pegas di menu); pose besar lewat pose "setengah jalan" supaya lengan tidak mengkerut
+  const blend = w => {
+    inf.fill(0); for (let i = 0; i < POSE_SET.length - 1; i++) inf[i] = Math.min(1.08, w[i] || 0);
+    for (const k in midAt) { const i = +k, x = inf[i], j = midAt[k]; if (x < 1) { inf[j] = x < 0.5 ? 2 * x : 2 - 2 * x; inf[i] = x < 0.5 ? 0 : 2 * x - 1; } }
+    let change = 0; for (let k = 0; k < inf.length; k++) change = Math.max(change, Math.abs(inf[k] - last[k]));
+    if (change < 0.004) return; last.set(inf);
+    let sum = 0; const act = []; for (let k = 0; k < inf.length; k++) if (inf[k] > 0.0005) { act.push(k); sum += inf[k]; }
+    const b = 1 - sum;
+    geos.forEach((g, i) => { for (const [key, name] of [['P', 'position'], ['N', 'normal']]) { const a = g.attributes[name], out = a.array, base = poses[0][i][key], n = out.length;
+      for (let q = 0; q < n; q++) out[q] = base[q] * b;
+      for (const k of act) { const src = all[k + 1][i][key], f = inf[k]; for (let q = 0; q < n; q++) out[q] += src[q] * f; }
+      a.needsUpdate = true; } });
+  };
+  m.userData.blend = blend;
   return { m, poses: POSE_SET.map(p => p[0]) };
 }
 

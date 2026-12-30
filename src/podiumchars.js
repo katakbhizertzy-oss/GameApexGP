@@ -5,9 +5,9 @@
 // Logika gerak ada di podiumanim.js (klip, crossfade, pegas teredam, irama 118 BPM). Gagal memuat model = podium tetap jalan tanpa karakter.
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
-import { CHAR_INFO } from './charselect.js?v=202';
+import { CHAR_INFO } from './charselect.js?v=203';
 import { createAnimator, START, EVENTS, eventAt, locoParams, loco } from './podiumanim.js?v=3';
-import { loadChar } from './drivers2.js?v=3';
+import { loadChar } from './drivers2.js?v=4';
 import { createDirector } from './podiumcam.js?v=2';
 
 const loader = new GLTFLoader(), cache = new Map();
@@ -15,7 +15,7 @@ function load(id) {
   if (!cache.has(id)) cache.set(id, new Promise(res => {
     try {
       const info = CHAR_INFO[id]; if (!info) return res(null);
-      if (info.d2) return loadChar(id).then(r => { const b = new THREE.Box3().setFromObject(r.m); res({ scene: r.m, minY: b.min.y, H: Math.max(0.5, b.max.y - b.min.y) }); }).catch(e => { console.warn('podium: karakter ' + id + ' gagal dimuat', e); cache.delete(id); res(null); });
+      if (info.d2) return loadChar(id).then(r => { const b = new THREE.Box3().setFromObject(r.m); res({ scene: r.m, poses: r.poses, blend: r.m.userData.blend, minY: b.min.y, H: Math.max(0.5, b.max.y - b.min.y) }); }).catch(e => { console.warn('podium: karakter ' + id + ' gagal dimuat', e); cache.delete(id); res(null); });
       loader.load(info.file, g => {
         g.scene.traverse(o => { if (o.isMesh) { o.frustumCulled = false; o.castShadow = true; o.receiveShadow = false; } });
         const b = new THREE.Box3().setFromObject(g.scene); res({ scene: g.scene, minY: b.min.y, H: Math.max(0.5, b.max.y - b.min.y) });
@@ -99,7 +99,7 @@ export function attach(scene, origin, xs, tops, ids) {
       const U = rig(model, d.minY, d.H), metas = [], idx = [], sp = makeSpray(); grp.add(sp.pts);
       model.traverse(o => { if (o.isMesh && o.morphTargetInfluences && o.morphTargetDictionary) metas.push(o); });
       for (const m of metas) { const map = {}; for (const p of POSES) { const k = Object.keys(m.morphTargetDictionary).find(n => n.toLowerCase().includes(p)); if (k) map[p] = m.morphTargetDictionary[k]; } idx.push(map); }
-      figs.push({ rank, root, flipG, model, U, metas, idx, H: d.H, landed: false, an: createAnimator(rank), lp: locoParams(rank, xs, tops, YAW), sp });
+      figs.push({ rank, root, flipG, model, U, metas, idx, H: d.H, landed: false, blend: d.blend, bk: d.blend ? d.poses.slice(1).map(n => POSES.find(q => n.toLowerCase().includes(q))) : null, an: createAnimator(rank), lp: locoParams(rank, xs, tops, YAW), sp });
     });
   });
 }
@@ -117,6 +117,7 @@ export function update(dt) {
       yaw = YAW[f.rank] + Math.sin(lt * .9 + f.rank * 1.7) * .05 + P.spin; f.flipG.rotation.x = P.flip;
     }
     for (let i = 0; i < f.metas.length; i++) { const inf = f.metas[i].morphTargetInfluences, map = f.idx[i]; for (const p of POSES) if (map[p] !== undefined) inf[map[p]] = P[p]; }
+    if (f.blend) f.blend(f.bk.map(k => (k && P[k]) || 0));   // driver tambahan: pose dicampur di CPU
     f.U.p0.value.set(P.lean, P.side, P.twist, P.squash * H); f.U.p1.value.set(P.hy, P.hp, P.hr, P.sway * H);
     f.root.rotation.y = yaw; sprayStep(f, dt, P.spray);
   }
