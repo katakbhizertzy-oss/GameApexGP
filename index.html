@@ -5,7 +5,8 @@
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Saira:wght@400;500;600&family=Saira+Semi+Condensed:wght@500;600;700;800&display=swap"><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600&family=Barlow+Condensed:ital,wght@0,500;0,600;0,700;0,800;1,500;1,600;1,700;1,800&display=swap">
 <link rel="stylesheet" href="src/ui.css?v=26">
-<link rel="stylesheet" href="src/gt.css?v=159"></head><body>
+<link rel="stylesheet" href="src/gt.css?v=159">
+<link rel="stylesheet" href="src/showroom.css?v=1"></head><body>
 <canvas id="view"></canvas>
 <div id="hud" class="hide">
  <div class="p" id="posbox"><b id="posn">1</b><span>/ <i id="posof" style="font-style:normal">12</i></span><div class="lapi">LAP <i id="lapn">1</i> / <i id="lapof">3</i></div><b id="penchip" class="hide"></b></div>
@@ -33,26 +34,36 @@
    <div class="btn nv btn14" data-go="special"><span>★ Special Season</span><small>33 mobil · F1 2010, 2013, 2014</small></div>
    <div class="nav4"><div class="btn sm2" data-go="garage">Garasi</div><div class="btn sm2" data-go="setup">Setup</div><div class="btn sm2" data-go="settings">Opsi</div><div class="btn sm2" data-go="how">Bantuan</div></div>
   </div></div></div>
- <div class="scr clear" id="s-garage"><div class="gwrap gt">
-  <div class="gtopbar"><div class="chips" id="gViewMode" data-key="view"><div class="chip" data-v="25">2.5D</div><div class="chip" data-v="3d">3D</div></div><div class="chip gtc" id="gLivery">🎨 Livery Studio</div><div class="chip gtc" id="gCond">Kondisi<span id="gCondT"></span></div><div class="chip gtc" id="gLogo">🖼 Logo</div><div class="chip gtc hide" id="gLogoReset">↺ Logo asli</div><input type="file" id="gLogoFile" accept="image/*" class="hide"></div>
-  <div id="gSweep"></div><div class="gteam"><div class="gtag" id="gTag">PILIH TIM</div><div class="gtline"></div><div class="gtname" id="gName">—</div><div class="gtsub" id="gDesc"></div></div>
-  <div class="ginfo"><div class="ginfot"><b id="gInfoT">MODEL</b><i>▲</i></div><div class="ginfod" id="gInfoD"></div></div>
-  <div class="gcam" id="gCam"><div class="gcb2" data-v="pan" id="gPan" title="Mode geser">✥</div><div class="gcb2" data-v="zin">＋</div><div class="gcb2" data-v="zout">－</div><div class="gcb2 gcv" data-v="cycle" id="gView">3/4</div></div>
-  <div class="gempty hide" id="gEmpty"></div>
-  <div class="gbot">
-   <div class="gcond hide" id="gCondP"><div><div class="lbl">Waktu</div><div class="chips" data-key="tod"><div class="chip" data-v="bawaan">Bawaan</div><div class="chip" data-v="pagi">Pagi</div><div class="chip" data-v="siang">Siang</div><div class="chip" data-v="sore">Sore</div><div class="chip" data-v="malam">Malam</div><div class="chip" data-v="acak">Acak</div></div></div><div><div class="lbl">Cuaca</div><div class="chips" data-key="weather"><div class="chip" data-v="cerah">Cerah</div><div class="chip" data-v="panas">Panas</div><div class="chip" data-v="hujan">Hujan</div><div class="chip" data-v="badai">Badai</div><div class="chip" data-v="dinamis">Dinamis</div><div class="chip" data-v="acak">Acak</div></div></div><div class="sub">Berlaku di semua sirkuit dan mode. Saat hujan, grip turun dan ban Intermediate/Wet dipasang otomatis. Dinamis: balapan dimulai kering lalu hujan datang di tengah balapan dan lintasan mengering perlahan (atau sebaliknya).</div></div>
+ <div class="scr clear" id="s-garage"><div class="gwrap sr">
+  <header class="sr-top sr-p"><button class="sr-back" data-go="main" id="gBack">‹</button><div class="sr-title">Garasi<small id="gTag">PILIH TIM</small></div>
+   <nav class="gfil sr-tabs" id="gFilter"><span class="gf on" data-f="all">Semua</span><span class="gf" data-f="now">Grid 2026</span><span class="gf" data-f="classic">Klasik</span><span class="gf" data-f="lm">Le Mans</span><span class="gf" data-f="dtm">DTM</span></nav>
+   <div class="sr-tools"><div class="chips" id="gViewMode" data-key="view"><div class="chip" data-v="25">2.5D</div><div class="chip" data-v="3d">3D</div></div><div class="chip gtc" id="gLivery">🎨 Livery Studio</div><div class="chip gtc" id="gCond">Kondisi<span id="gCondT"></span></div><div class="chip gtc" id="gLogo">🖼 Logo</div><div class="chip gtc hide" id="gLogoReset">↺ Logo asli</div><input type="file" id="gLogoFile" accept="image/*" class="hide"></div></header>
+  <div id="gSweep"></div>
+  <aside class="sr-left sr-p"><div class="hs gtl" id="gList"></div></aside>
+  <aside class="sr-right sr-p">
+   <div class="sr-head"><div class="gtname" id="gName">—</div><div class="gtsub" id="gDesc"></div></div>
+   <div class="sr-car"><b id="gInfoT">MODEL</b><div id="gInfoD"></div></div>
+   <div class="gfrow sr-models"><div class="gmodels" id="gModels"></div></div>
    <div class="bar" id="gBar"><i></i></div>
-   <div class="hs gtl" id="gList"></div>
-   <div class="gfrow"><div class="gmodels" id="gModels"></div><div class="gfr2"><div class="gfil" id="gFilter"><span class="gf on" data-f="all">Semua</span><span class="gf" data-f="now">Grid 2026</span><span class="gf" data-f="classic">Klasik</span><span class="gf" data-f="lm">Le Mans</span><span class="gf" data-f="dtm">DTM</span></div><div class="gstep"><span id="gPrev">‹</span><span id="gNext">›</span></div></div></div>
-   <div class="ghints"><span class="gh"><u>R</u> PUTAR</span><span class="gh"><u>⊕</u> ZOOM</span><span class="gh act" id="gPick"><u>✕</u> PILIH MOBIL</span><span class="gh act" id="gBack" data-go="main"><u>○</u> KEMBALI</span></div>
-  </div></div></div>
-<div class="scr clear" id="s-driver"><div class="gwrap">
-  <div class="gtop"><div class="btn sm2 ghost" id="dBack">‹ Kembali</div><div class="gtitle"><div class="cname" id="dName">—</div><div class="sub" id="dDesc"></div></div><div></div></div>
+   <button class="sr-go" id="gPick">Pilih mobil</button>
+  </aside>
+  <div class="gstep sr-arrows"><span id="gPrev">‹</span><span id="gNext">›</span></div>
+  <div class="gcam sr-cam sr-p" id="gCam"><div class="gcb2" data-v="pan" id="gPan" title="Mode geser">✥</div><div class="gcb2" data-v="zin">＋</div><div class="gcb2" data-v="zout">－</div><div class="gcb2 gcv" data-v="cycle" id="gView">3/4</div></div>
+  <div class="gempty hide" id="gEmpty"></div>
+  <div class="gcond hide" id="gCondP"><div><div class="lbl">Waktu</div><div class="chips" data-key="tod"><div class="chip" data-v="bawaan">Bawaan</div><div class="chip" data-v="pagi">Pagi</div><div class="chip" data-v="siang">Siang</div><div class="chip" data-v="sore">Sore</div><div class="chip" data-v="malam">Malam</div><div class="chip" data-v="acak">Acak</div></div></div><div><div class="lbl">Cuaca</div><div class="chips" data-key="weather"><div class="chip" data-v="cerah">Cerah</div><div class="chip" data-v="panas">Panas</div><div class="chip" data-v="hujan">Hujan</div><div class="chip" data-v="badai">Badai</div><div class="chip" data-v="dinamis">Dinamis</div><div class="chip" data-v="acak">Acak</div></div></div><div class="sub">Berlaku di semua sirkuit dan mode. Saat hujan, grip turun dan ban Intermediate/Wet dipasang otomatis. Dinamis: balapan dimulai kering lalu hujan datang di tengah balapan dan lintasan mengering perlahan (atau sebaliknya).</div></div>
+ </div></div>
+<div class="scr clear" id="s-driver"><div class="gwrap sr">
+  <header class="sr-top sr-p"><button class="sr-back" id="dBack">‹</button><div class="sr-title">Pembalap<small id="dCount"></small></div>
+   <select id="dCat" aria-label="Saring menurut game"></select>
+   <input id="dFind" type="search" placeholder="Cari nama…" autocomplete="off"></header>
+  <aside class="sr-left sr-p"><div class="hs" id="dList"></div></aside>
   <div class="btn gnav" id="dPrev">‹</div><div class="btn gnav" id="dNext">›</div>
-  <div class="gbot"><div class="ghint">Geser untuk memutar · cubit untuk zoom · pose berganti otomatis</div>
-   <div class="grow1"><div class="btn sm2 gcb" id="dPose">Ganti pose<span id="dPoseT"></span></div></div>
-   <div class="grow1"><input id="dFind" type="search" placeholder="Cari pembalap / game…" autocomplete="off" style="width:min(320px,90%);padding:8px 12px;border-radius:10px;border:1px solid #ffffff44;background:#0008;color:#fff;font:inherit;user-select:text;-webkit-user-select:text;touch-action:manipulation"></div>
-   <div class="grow2"><div class="hs" id="dList"></div><div class="btn pri" id="dPick">Pilih pembalap</div></div></div>
+  <aside class="sr-right sr-p sr-card">
+   <div class="sub" id="dDesc"></div><div class="cname" id="dName">—</div>
+   <div class="gcb sr-pose" id="dPose">Ganti pose<span id="dPoseT"></span></div>
+   <button class="sr-go" id="dPick">Pilih pembalap</button>
+   <div class="ghint">Geser: putar · Cubit: zoom</div>
+  </aside>
  </div></div>
  <div class="scr" id="s-track"><div class="card"><h2>Pilih sirkuit</h2><div class="tprev"><canvas id="tPrev" width="560" height="260"></canvas><div class="tinfo"><b id="tName"></b><span id="tSub"></span><span id="tTag"></span><span class="rec" id="tRec"></span></div></div><div class="ts" id="tList"></div><div class="foot"><div class="btn" data-go="main">Kembali</div><div class="btn pri" id="tGo">Lanjut</div></div></div></div>
  <div class="scr" id="s-race"><div class="card"><h2>Setelan balapan</h2><div class="sub" id="raceTrack"></div><div class="scroll opts">
@@ -109,4 +120,4 @@
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
 <script>/* v10: buang service worker / cache lama yang bisa menyajikan versi usang */ try { navigator.serviceWorker && navigator.serviceWorker.getRegistrations().then(r => r.forEach(x => x.unregister())); window.caches && caches.keys().then(k => k.forEach(n => { if (!/^apexgp-glb-/.test(n)) caches.delete(n); })); /* v128: JANGAN hapus cache model (apexgp-glb-*) -> dulu SEMUA model diunduh ulang tiap buka game */ } catch (e) { }</script>
 <div class="scr clear" id="s-livery"></div>
-<script type="module" src="src/main.js?v=202"></script></body></html>
+<script type="module" src="src/main.js?v=203"></script></body></html>
