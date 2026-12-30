@@ -4,6 +4,10 @@ import { TEAMS, TEAM_BY_ID, groupByTeam, teamOf, logoTextColor, tileOn, mixHex }
 const LKEY = 'apex-teamlogo'; let custom = {}; try { const o = JSON.parse(localStorage.getItem(LKEY) || '{}'); if (o && typeof o === 'object') custom = o; } catch (e) { }
 const saveCustom = () => { try { localStorage.setItem(LKEY, JSON.stringify(custom)); return true; } catch (e) { return false; } };
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+// "Tenaga 52 · Aero 78 · … · Mesin V10" -> bar statistik + keterangan
+function statHTML(year, text) { const bars = [], info = [year];
+  for (const part of String(text).split(' · ')) { const m = part.match(/^(.+?) (\d{1,3})$/); if (m && +m[2] <= 100) bars.push(`<div class="sr-stat"><span>${m[1]}</span><u><i style="width:${m[2]}%"></i></u><em>${m[2]}</em></div>`); else info.push(part); }
+  return `<div class="sr-meta">${info.join(' · ')}</div>${bars.join('')}`; }
 export function createGarage(ctx) {
   const $ = ctx.$, CARS = ctx.CARS, G = { team: 'ferrari', sel: 0, filter: 'all', last: {}, groups: groupByTeam(CARS), tok: 0, active: false };
   const lst = () => TEAMS.filter(t => G.filter === 'lm' || G.filter === 'dtm' ? t.era === G.filter : (t.era === 'lm' || t.era === 'dtm') ? false : (G.filter === 'all' || (G.filter === 'now' ? t.era === 'now' : t.era !== 'now')));
@@ -20,7 +24,7 @@ export function createGarage(ctx) {
     $('gTag').textContent = t.era === 'now' ? 'PILIH TIM' : t.era === 'classic' ? 'PILIH TIM · KLASIK' : t.era === 'lm' ? 'PILIH MOBIL · LE MANS' : t.era === 'dtm' ? 'PILIH MOBIL · DTM / GT3' : 'PILIH TIM';
     $('gName').textContent = t.name;
     $('gDesc').textContent = g.length ? `${g.length} model tersedia` : 'Belum ada model mobil';
-    $('gInfoT').textContent = c ? c.name : t.short; $('gInfoD').textContent = c ? `${c.year} · ${ctx.statLine(c.id)}` : 'Tambahkan model .glb untuk tim ini.';
+    $('gInfoT').textContent = c ? c.name : t.short; $('gInfoD').innerHTML = c ? statHTML(c.year, ctx.statLine(c.id)) : 'Tambahkan model .glb untuk tim ini.';
     $('gModels').innerHTML = g.map(i => `<div class="chip gm ${i === G.sel ? 'on' : ''}" data-i="${i}">${CARS[i].year} · ${esc(CARS[i].name)}</div>`).join('');
     $('gModels').classList.toggle('hide', g.length < 2);
     $('gList').innerHTML = lst().map(tileHTML).join('');
@@ -29,7 +33,7 @@ export function createGarage(ctx) {
     if (!g.length) em.innerHTML = `<b>${esc(t.short)} — model belum ada</b><div class="sub">Siapkan file <code>.glb</code> mobilnya, taruh di folder <code>models/</code>, lalu tambahkan satu baris di <code>CARS</code> (src/cars.js) dengan <code>team: '${t.id}'</code>. Tim ini langsung terisi.</div>`;
     $('gPick').style.opacity = ready ? 1 : .4; $('gLivery').style.opacity = ready ? 1 : .4; $('gLogoReset').classList.toggle('hide', !custom[t.id]);
     const on = $('gList').querySelector('.on'); if (on) on.scrollIntoView({ inline: 'center', block: 'nearest', behavior: 'smooth' });
-    const gm = $('gModels').querySelector('.gm.on'); if (gm) { const bx = $('gModels'); bx.scrollTo({ left: Math.max(0, gm.offsetLeft - (bx.clientWidth - gm.offsetWidth) / 2), behavior: 'smooth' }); }   // v40: chip model aktif selalu terlihat
+    const gm = $('gModels').querySelector('.gm.on'); if (gm) gm.scrollIntoView({ block: 'nearest', inline: 'nearest' });
   }
   function applyStage() { const t = T(); ctx.stage('team', { c1: t.c1, c2: t.c2 }); const v = ctx.getPvVis(); if (v) v.root.visible = grp(t.id).length > 0; }
   async function selectCar(i) {

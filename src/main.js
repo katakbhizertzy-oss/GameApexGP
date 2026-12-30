@@ -22,7 +22,7 @@ import { buildArena } from './arena.js?v=148'; import { REAL_LAYOUTS, REAL_IDS }
 import { preloadTrees } from './scenery.js';
 import { CARS, PACKS, inPack, isSpecial, loadModel, unloadModel, ready, makeVisual, makeProxy, carQuality, setCoat, DRIVER_IDS, AI_DRIVER_IDS, loadDriver, preferDriver } from './cars.js?v=202';
 import { createLiveryStudio, liveryForCar, attachWrapTo } from './livery-ui.js?v=100'; // v99: livery sendiri (UV penuh) oleh @Zakhwaz
-import { padRead } from './gamepad.js?v=116'; import { createGarage } from './garage.js?v=141'; // v35: garasi per tim // v34: Livery Studio
+import { padRead } from './gamepad.js?v=116'; import { createGarage } from './garage.js?v=203'; // v35: garasi per tim // v34: Livery Studio
 import { createChars, CHAR_INFO } from './charselect.js?v=202';
 import * as PC from './podiumchars.js?v=202';   // v125: karakter beranimasi di podium
 import { initCareer } from './career/ui.js?v=126';
@@ -250,7 +250,7 @@ const lvs = createLiveryStudio({ $, gv, sfx, toast: (t, s) => (typeof toast === 
 const trimGarage = keepId => { const keep = new Set([keepId, pvId, pcar()]); let n = ready.size; for (const id of [...ready.keys()]) { if (n <= 3) break; if (keep.has(id)) continue; unloadModel(id); n--; } };
 const garage = createGarage({ $, cfg, save, CARS, applyClass, ready, loadModel, trim: trimGarage, setPreview, getPvVis: () => pvVis, stage, gv, sfx, scr, showErr, statLine, isSpecial, startReveal, stopReveal, getOrbit: () => orbit, getPsi: () => pvCar.psi, toast: (t, s) => toast(t, s), openLivery: () => lvs.open(), leaveGarage });
 for (const g of [$('s-garage'), $('s-c'), $('s-driver'), $('s-livery')]) { const pd = () => { const [a, b] = [...gPtr.values()]; return Math.hypot(a.x - b.x, a.y - b.y) || 1; };
-  g.addEventListener('pointerdown', e => { if (g.id === 's-c' && !(stageKind === 'hub' && (e.target === g || e.target.classList.contains('cmid')))) return; if (e.target.closest('.btn,.hs,.gmodels,.gfrow,.gfil,.gstep,.ghints,.gtile,.ccard,.packs,.gcond,.chip,.lvpanel,.lvtop,.lvbar,.lvboard,.lvpal,.gteam,.gcam,.gempty,.gbot,.gtopbar,.ginfo')) return; gPtr.set(e.pointerId, { x: e.clientX, y: e.clientY, b: e.button, sh: e.shiftKey }); gMid = null; try { g.setPointerCapture(e.pointerId); } catch (_) { } gv.vel = 0; gv.idle = 0; gv.t = performance.now(); if (gPtr.size === 2) gPinch = pd(); });
+  g.addEventListener('pointerdown', e => { if (g.id === 's-c' && !(stageKind === 'hub' && (e.target === g || e.target.classList.contains('cmid')))) return; if (e.target.closest('.btn,.hs,.gmodels,.gfrow,.gfil,.gstep,.ghints,.gtile,.ccard,.packs,.gcond,.chip,.lvpanel,.lvtop,.lvbar,.lvboard,.lvpal,.gteam,.gcam,.gempty,.gbot,.gtopbar,.ginfo,.sr-p,select,input')) return; gPtr.set(e.pointerId, { x: e.clientX, y: e.clientY, b: e.button, sh: e.shiftKey }); gMid = null; try { g.setPointerCapture(e.pointerId); } catch (_) { } gv.vel = 0; gv.idle = 0; gv.t = performance.now(); if (gPtr.size === 2) gPinch = pd(); });
   g.addEventListener('pointermove', e => { const p = gPtr.get(e.pointerId); if (!p) return; const dx = e.clientX - p.x, dy = e.clientY - p.y; p.x = e.clientX; p.y = e.clientY; gv.idle = 0;
     const panK = gv.dist * 0.0016;
     if (gPtr.size >= 2) { const nd = pd(), [a, b] = [...gPtr.values()], m = { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 }; gv.dist = clamp(gv.dist * gPinch / nd, 2.6, 12.5); gPinch = nd; if (gMid && cur !== 'driver') { gv.px = clamp(gv.px - (m.x - gMid.x) * panK, -3.5, 3.5); gv.py = clamp(gv.py + (m.y - gMid.y) * panK, -1.2, 2.4); } gMid = m; }
@@ -262,14 +262,19 @@ for (const g of [$('s-garage'), $('s-c'), $('s-driver'), $('s-livery')]) { const
 // ---------- v24: menu pemilihan driver (karakter + pose) ----------
 const chars = createChars(scene, () => pvCar); let dSel = cfg.driver, dOn = false;
 const drvLabel = () => { const e = $('drvCur'); if (e) e.textContent = CHAR_INFO[cfg.driver].name + ' · ' + DRIVER_IDS.length + ' karakter'; };
-let dQ = '';
-const dShown = () => { const q = dQ.trim().toLowerCase(); return q ? DRIVER_IDS.filter(id => (CHAR_INFO[id].name + ' ' + CHAR_INFO[id].sub).toLowerCase().includes(q)) : DRIVER_IDS; };
-function renderDrivers() { $('dList').innerHTML = dShown().map(id => `<div class="ccard${id === dSel ? ' on' : ''}" data-id="${id}" style="--tc:${CHAR_INFO[id].c}"><b>${CHAR_INFO[id].name}</b><small>${id === cfg.driver ? 'Dipakai' : 'Playable'}</small></div>`).join(''); $('dName').textContent = CHAR_INFO[dSel].name; $('dDesc').textContent = CHAR_INFO[dSel].sub; }
-function showDriver(id) { dSel = id; renderDrivers(); $('dPick').style.opacity = .4; chars.show(id, n => { $('dPoseT').textContent = n ? ' · ' + n : ''; }).then(ok => { if (dSel === id) $('dPick').style.opacity = 1; }); }
+let dQ = '', dG = '';
+const dShown = () => { const q = dQ.trim().toLowerCase(); return DRIVER_IDS.filter(id => { const c = CHAR_INFO[id]; return (!dG || c.sub === dG) && (!q || (c.name + ' ' + c.sub).toLowerCase().includes(q)); }); };
+// daftar game untuk penyaring: hanya yang punya minimal 3 pembalap, sisanya masuk pencarian / "Semua game"
+{ const n = {}; for (const id of DRIVER_IDS) n[CHAR_INFO[id].sub] = (n[CHAR_INFO[id].sub] || 0) + 1;
+  $('dCat').innerHTML = '<option value="">Semua game</option>' + Object.keys(n).filter(k => n[k] >= 3).sort().map(k => `<option value="${k.replace(/"/g, '&quot;')}">${k} (${n[k]})</option>`).join(''); }
+const initials = n => n.replace(/\(.*?\)/g, '').split(/[\s-]+/).filter(Boolean).slice(0, 2).map(x => x[0]).join('').toUpperCase();
+function renderDrivers() { const L = dShown(); $('dList').innerHTML = L.map(id => `<div class="ccard${id === dSel ? ' on' : ''}${id === cfg.driver ? ' used' : ''}" data-id="${id}" style="--tc:${CHAR_INFO[id].c}"><i>${initials(CHAR_INFO[id].name)}</i><b>${CHAR_INFO[id].name}</b></div>`).join('') || '<p class="sr-none">Tidak ada yang cocok.</p>';
+  $('dName').textContent = CHAR_INFO[dSel].name; $('dDesc').textContent = CHAR_INFO[dSel].sub; $('dCount').textContent = L.length + ' dari ' + DRIVER_IDS.length; $('dPick').textContent = dSel === cfg.driver ? '✓ Dipakai' : 'Pilih pembalap'; }
+function showDriver(id) { dSel = id; renderDrivers(); const on = $('dList').querySelector('.on'); if (on) on.scrollIntoView({ block: 'nearest' }); $('dPick').style.opacity = .4; chars.show(id, n => { $('dPoseT').textContent = n ? ' · ' + n : ''; }).then(ok => { if (dSel === id) $('dPick').style.opacity = 1; }); }
 function enterDriver() { dOn = true; dSel = cfg.driver; gv.yaw = orbit; gv.vel = 0; gv.idle = 0; gv.dist = 4.6; gv.pitch = 0.1; stage('hub', { c1: CHAR_INFO[dSel].c, c2: '#ffffff' }); if (pvVis) pvVis.root.visible = false; scr('driver'); showDriver(dSel); }
 function leaveDriver() { dOn = false; chars.hide(); stage(null); if (pvVis) pvVis.root.visible = true; gv.dist = 6.2; gv.pitch = 0.17; }
 const dStep = d => { const L = dShown(); if (!L.length) return; const k = L.indexOf(dSel); showDriver(L[(k + d + L.length) % L.length]); };
-$('dFind').addEventListener('input', e => { dQ = e.target.value; renderDrivers(); $('dList').scrollLeft = 0; }); $('dFind').addEventListener('keydown', e => e.stopPropagation());
+$('dFind').addEventListener('input', e => { dQ = e.target.value; renderDrivers(); $('dList').scrollTop = 0; }); $('dCat').addEventListener('change', e => { dG = e.target.value; renderDrivers(); $('dList').scrollTop = 0; }); $('dFind').addEventListener('keydown', e => e.stopPropagation());
 $('dBack').addEventListener('click', () => { sfx.ui('tap'); leaveDriver(); scr('main'); }); $('dPrev').addEventListener('click', () => { sfx.ui('tap'); dStep(-1); }); $('dNext').addEventListener('click', () => { sfx.ui('tap'); dStep(1); });
 $('dPose').addEventListener('click', () => { sfx.ui('tap'); chars.next(); }); $('dList').addEventListener('click', e => { const c = e.target.closest('.ccard'); if (c && c.dataset.id !== dSel) { sfx.ui('tap'); showDriver(c.dataset.id); } });
 $('dPick').addEventListener('click', () => { sfx.ui('tap'); cfg.driver = dSel; save(); drvLabel(); leaveDriver(); if (ready.has(cfg.car)) setPreview(cfg.car); scr('main'); toast('Pembalap: ' + CHAR_INFO[dSel].name, 1.8); preferDriver(dSel); }); drvLabel(); preferDriver(cfg.driver);
