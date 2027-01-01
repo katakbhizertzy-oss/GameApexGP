@@ -5,9 +5,9 @@
 // Logika gerak ada di podiumanim.js (klip, crossfade, pegas teredam, irama 118 BPM). Gagal memuat model = podium tetap jalan tanpa karakter.
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
-import { CHAR_INFO } from './charselect.js?v=204';
+import { CHAR_INFO } from './charselect.js?v=205';
 import { createAnimator, START, EVENTS, eventAt, locoParams, loco } from './podiumanim.js?v=3';
-import { loadChar } from './drivers2.js?v=5';
+import { loadChar } from './drivers2.js?v=6';
 import { createDirector } from './podiumcam.js?v=2';
 
 const loader = new GLTFLoader(), cache = new Map();

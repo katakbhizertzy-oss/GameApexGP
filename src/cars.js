@@ -1,7 +1,7 @@
 // Car models: normalised GLBs (x left, y up, z forward, origin = centre of gravity above ground, wheels as W_FL/W_FR/W_RL/W_RR nodes),
 // detailed visuals with spinning/steering wheels + suspension travel, and low-poly proxies for distant rivals.
-import { D2, D2_BY } from './drivers2-data.js?v=1';
-import { loadCockpit } from './drivers2.js?v=5';
+import { D2, D2_BY } from './drivers2-data.js?v=2';
+import { loadCockpit } from './drivers2.js?v=6';
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';

@@ -2,8 +2,8 @@
 // Pose berganti dgn menggeser bobot morph (halus); ada napas kecil dan ganti pose otomatis. Bila GLB gagal dimuat, layar tetap berfungsi tanpa model.
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
-import { D2 } from './drivers2-data.js?v=1';
-import { loadChar } from './drivers2.js?v=5';
+import { D2 } from './drivers2-data.js?v=2';
+import { loadChar } from './drivers2.js?v=6';
 export const CHAR_INFO = {
   senna: { name: 'Ayrton Senna', sub: 'Legenda F1 · 3× juara dunia', c: '#ffd34d', file: 'models/char/senna.glb?v=79' },
   furina: { name: 'Furina', sub: 'Genshin Impact · Hydro Archon', c: '#5aa0ff', file: 'models/char/furina.glb?v=79' },

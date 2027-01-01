@@ -3,8 +3,8 @@
 import * as THREE from 'three';
 import { parse, bake } from './customchar.js?v=201';
 import { fetchGlb } from './glbgz.js?v=6';
-import { H, POSE_SET, MID, filterParts, makeRig, bakePoses, splitDriver } from './drivers2-core.js?v=4';
-import { D2_BY } from './drivers2-data.js?v=1';
+import { H, POSE_SET, MID, filterParts, makeRig, bakePoses, splitDriver } from './drivers2-core.js?v=5';
+import { D2_BY } from './drivers2-data.js?v=2';
 
 const bases = new Map();   // hanya 2 terakhir disimpan (hemat memori HP)
 function base(id) {
@@ -42,16 +42,18 @@ function extras(g, part, index = null) {
 function checkChannels(g, mat) { for (const t of Object.values(mat)) if (t && t.isTexture && t.channel > 0 && !g.attributes['uv' + t.channel]) g.setAttribute('uv' + t.channel, g.attributes.uv); }
 
 export async function loadChar(id) {
-  const { parts, rig } = await base(id), poses = bakePoses(parts, rig), mids = bakePoses(parts, rig, MID, 0.5), all = poses.concat(mids), m = new THREE.Group(); m.name = id;
-  const midAt = {}; POSE_SET.filter(([l]) => MID.includes(l)).forEach(([l], k) => { midAt[POSE_SET.findIndex(p => p[0] === l) - 1] = POSE_SET.length - 1 + k; });
+  const { parts, rig } = await base(id), rest = bakePoses(parts, rig, ['Santai'])[0], m = new THREE.Group(); m.name = id;
+  // pose lain baru dihitung saat pertama kali dipakai (hemat memori HP, penting untuk model berat)
+  const cache = [rest], pose = k => cache[k] || (cache[k] = k < POSE_SET.length ? bakePoses(parts, rig, [POSE_SET[k][0]])[0] : bakePoses(parts, rig, [POSE_SET.filter(p => MID.includes(p[0]))[k - POSE_SET.length][0]], 0.5)[0]);
+  const midAt = {}; POSE_SET.filter(([l]) => MID.includes(l)).forEach(([l], k) => { midAt[POSE_SET.findIndex(p => p[0] === l) - 1] = POSE_SET.length - 1 + POSE_SET.filter(p => MID.includes(p[0])).findIndex(p => p[0] === l); });
   const geos = parts.map((p, i) => {
-    const g = geometry(Float32Array.from(poses[0][i].P), Float32Array.from(poses[0][i].N), p.U, p.I);
+    const g = geometry(Float32Array.from(rest[i].P), Float32Array.from(rest[i].N), p.U, p.I);
     extras(g, p); checkChannels(g, p.mat);
     g.attributes.position.setUsage(THREE.DynamicDrawUsage); g.attributes.normal.setUsage(THREE.DynamicDrawUsage);
     g.boundingBox = new THREE.Box3().setFromBufferAttribute(g.attributes.position);   // tinggi dihitung dari pose dasar, bukan lengan terangkat
     g.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, H / 2, 0), H * 1.4);
     const mesh = new THREE.Mesh(g, p.mat); mesh.name = p.name; mesh.frustumCulled = false; mesh.castShadow = true; m.add(mesh); return g; });
-  const inf = new Float32Array(all.length - 1), last = new Float32Array(all.length - 1);
+  const count = POSE_SET.length - 1 + MID.length, inf = new Float32Array(count), last = new Float32Array(count);
   // w = bobot tiap pose selain pose dasar (dari pegas di menu); pose besar lewat pose "setengah jalan" supaya lengan tidak mengkerut
   const blend = w => {
     inf.fill(0); for (let i = 0; i < POSE_SET.length - 1; i++) inf[i] = Math.min(1.08, w[i] || 0);
@@ -60,9 +62,9 @@ export async function loadChar(id) {
     if (change < 0.004) return; last.set(inf);
     let sum = 0; const act = []; for (let k = 0; k < inf.length; k++) if (inf[k] > 0.0005) { act.push(k); sum += inf[k]; }
     const b = 1 - sum;
-    geos.forEach((g, i) => { for (const [key, name] of [['P', 'position'], ['N', 'normal']]) { const a = g.attributes[name], out = a.array, base = poses[0][i][key], n = out.length;
+    geos.forEach((g, i) => { for (const [key, name] of [['P', 'position'], ['N', 'normal']]) { const a = g.attributes[name], out = a.array, base = rest[i][key], n = out.length;
       for (let q = 0; q < n; q++) out[q] = base[q] * b;
-      for (const k of act) { const src = all[k + 1][i][key], f = inf[k]; for (let q = 0; q < n; q++) out[q] += src[q] * f; }
+      for (const k of act) { const src = pose(k + 1)[i][key], f = inf[k]; for (let q = 0; q < n; q++) out[q] += src[q] * f; }
       a.needsUpdate = true; } });
   };
   m.userData.blend = blend;

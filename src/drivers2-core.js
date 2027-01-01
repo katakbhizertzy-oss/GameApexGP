@@ -5,11 +5,23 @@ export const H = 1.7;
 export const POSE_SET = [['Santai', 'Siaga'], ['Siap setir', 'Pegang setir'], ['Juara!', 'Juara!'], ['Hormat', 'Hormat'], ['Tunjuk', 'Tunjuk'], ['Silang', 'Silang'], ['Melambai', 'Melambai'], ['Berkacak', 'Berkacak']];
 
 // hadap +Z, kaki di y=0, tengah x=z=0, tinggi H
+// arah hadap dari nama tulang kiri/kanan (jauh lebih pasti daripada menebak dari bentuk); null kalau tulang tak bernama
+export function sideYaw(bones) {
+  const L = [0, 0, 0, 0], R = [0, 0, 0, 0]; let lo = 1e9, hi = -1e9;
+  for (const b of bones) { const p = b.pos; if (p[1] < lo) lo = p[1]; if (p[1] > hi) hi = p[1];
+    if (!/hand|arm|leg|thigh|calf|foot|shoulder|clav|elbow|knee|wrist|toe/i.test(b.name)) continue;
+    const s = /(^|[_\s.\-:])l([_\s.\-:0-9]|$)|left|\u5de6/i.test(b.name) ? L : /(^|[_\s.\-:])r([_\s.\-:0-9]|$)|right|\u53f3/i.test(b.name) ? R : null;
+    if (s) { s[0] += p[0]; s[1] += p[1]; s[2] += p[2]; s[3]++; } }
+  if (L[3] < 2 || R[3] < 2) return null;
+  const dx = L[0] / L[3] - R[0] / R[3], dz = L[2] / L[3] - R[2] / R[3];
+  if (Math.hypot(dx, dz) < 0.03 * (hi - lo)) return null;
+  return (Math.round(Math.atan2(dz, dx) * 180 / Math.PI / 90) * 90 + 360) % 360;
+}
 export function normalize(parts, bones, yawFix = null, feet = false) {
   let total = 0; for (const p of parts) total += p.P.length / 3; const step = Math.max(1, Math.floor(total / 30000)), S = [];
   for (const p of parts) for (let i = 0; i < p.P.length / 3; i += step) S.push(p.P[3 * i], p.P[3 * i + 1], p.P[3 * i + 2]);
   const Sa = Float32Array.from(S), bp = new Float32Array(bones.length * 3); bones.forEach((b, i) => bp.set(b.pos, 3 * i));
-  const yaw = yawFix === null || yawFix === undefined ? detectYaw(Sa) : yawFix; if (yaw) { for (const p of parts) { rotYInPlace(p.P, yaw); rotYInPlace(p.N, yaw); } rotYInPlace(Sa, yaw); rotYInPlace(bp, yaw); }
+  const yaw = yawFix === null || yawFix === undefined ? sideYaw(bones) ?? detectYaw(Sa) : yawFix; if (yaw) { for (const p of parts) { rotYInPlace(p.P, yaw); rotYInPlace(p.N, yaw); } rotYInPlace(Sa, yaw); rotYInPlace(bp, yaw); }
   const ys = new Float32Array(Sa.length / 3); for (let i = 0; i < ys.length; i++) ys[i] = Sa[3 * i + 1];
   const lo = percentile(ys, 0.002), hi = percentile(ys, 0.998), h0 = Math.max(hi - lo, 1e-6), k = H / h0, bx = [], bz = [];
   for (let i = 0; i < ys.length; i++) if (ys[i] > lo + 0.45 * h0 && ys[i] < lo + 0.70 * h0) { bx.push(Sa[3 * i]); bz.push(Sa[3 * i + 2]); }
@@ -52,6 +64,8 @@ export function silhouetteSkins(parts, core) {
 }
 
 export function filterParts(parts, opt = {}) {   // buang properti (senjata/tas yang melayang) atau pilih satu tokoh dari file berisi beberapa tokoh; file model tidak diubah
+  if (opt.shrink) { const rx = new RegExp(opt.shrink[0], 'i'), k = opt.shrink[1]; for (const p of parts) if (rx.test(p.tag || '')) for (let i = 0; i < p.P.length; i++) p.P[i] *= k; }   // bagian yang skalanya salah di file (mis. kepala Groot 10x)
+  if (opt.lift !== undefined) for (const p of parts) { let hi = -1e9; for (let i = 1; i < p.P.length; i += 3) if (p.P[i] > hi) hi = p.P[i]; if (hi < -5) for (let i = 1; i < p.P.length; i += 3) p.P[i] += opt.lift; }   // mesh wajah yang tertinggal jauh di bawah badan
   let out = parts; if (opt.drop) { const rx = new RegExp(opt.drop, 'i'); out = out.filter(p => !rx.test(p.tag || '')); }
   if (opt.keepX) out = out.filter(p => { let s = 0; const n = p.P.length / 3; for (let i = 0; i < n; i++) s += p.P[3 * i]; const c = s / n; return c >= opt.keepX[0] && c <= opt.keepX[1]; });
   return out.length ? out : parts; }
@@ -131,7 +145,9 @@ function classify(bones, arms, head) {
 
 // pilih rig. Keluaran: sk (bobot per part, indeks tulang), cls per tulang, sendi S/E/W
 export function makeRig(parts, bones0, opt = {}) {
-  const bones = bones0.map(b => ({ ...b })), info = normalize(parts, bones, opt.yaw, opt.feet);
+  const bones = bones0.map(b => ({ ...b }));
+  if (opt.flipX) { for (const p of parts) for (const A of [p.P, p.N]) for (let i = 0; i < A.length; i += 3) { A[i + 1] = -A[i + 1]; A[i + 2] = -A[i + 2]; } for (const b of bones) b.pos = [b.pos[0], -b.pos[1], -b.pos[2]]; }   // file terbalik (kepala di bawah)
+  const info = normalize(parts, bones, opt.yaw, opt.feet);
   if (!opt.silhouette && bones.length >= 6) {
     const weight = new Float64Array(bones.length); let tot = 0, got = 0;
     for (const p of parts) { const n = p.P.length / 3; tot += n; if (p.sk0 && p.sk0.idx) for (let i = 0; i < n; i++) { let any = 0; for (let k = 0; k < 4; k++) { const b = p.sk0.idx[4 * i + k], w = p.sk0.w[4 * i + k]; if (b >= 0 && w > 0) { weight[b] += w; any = 1; } } got += any; } else if (p.sk0 && p.sk0.rigid >= 0) { weight[p.sk0.rigid] += n; got += n; } }
@@ -197,7 +213,7 @@ export function bakePoses(parts, rig, only = null, part = 1) {
 
 // ---------- driver kokpit: badan atas + kepala + lengan asli; ruas lengan digerakkan IK setir ----------
 export function splitDriver(parts, rig, byHeight = false) {
-  const { J, cls, headP, neckP } = rig, neckY = Math.min(neckP[1], 0.86 * H);
+  const { J, cls, headP, neckP } = rig, neckY = Math.min(neckP[1], (byHeight ? 0.8 : 0.86) * H);
   const eyeY = neckY + 0.45 * Math.max(0.1, H - neckY), eyeZ = headP[2] + 0.03;
   const shX = (Math.abs(J.L.S[0]) + Math.abs(J.R.S[0])) / 2, hipsY = 0.5 * H;
   const k = Math.min(0.735 / Math.max(0.3, eyeY - hipsY), 0.25 / Math.max(0.05, shX), 1.35), hs = Math.min(1, 0.36 / (Math.max(0.05, H - neckY) * k));
